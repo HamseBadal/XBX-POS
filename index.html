@@ -1,0 +1,4082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>XBX Online POS - Multi Store Inventory</title>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js">
+    </script>
+    <style>
+        /* ===== CSS VARIABLES ===== */
+        :root {
+            --bg-primary: #0f0f1a;
+            --bg-secondary: #1a1a2e;
+            --bg-card: #222240;
+            --bg-card-hover: #2a2a4a;
+            --text-primary: #f0f0ff;
+            --text-secondary: #a0a0c0;
+            --text-muted: #707090;
+            --border-color: #333355;
+            --accent: #6c5ce7;
+            --accent-light: #8b7cf7;
+            --accent-dark: #4a3db8;
+            --success: #00b894;
+            --danger: #e17055;
+            --warning: #fdcb6e;
+            --info: #74b9ff;
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --sidebar-width: 260px;
+            --header-height: 64px;
+            --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #f4f4f9;
+            --bg-secondary: #e8e8f0;
+            --bg-card: #ffffff;
+            --bg-card-hover: #f0f0f8;
+            --text-primary: #1a1a2e;
+            --text-secondary: #444466;
+            --text-muted: #8888aa;
+            --border-color: #d0d0e0;
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        }
+
+        /* ===== RESET & BASE ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: var(--font);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transition: var(--transition);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+        button {
+            cursor: pointer;
+            font-family: inherit;
+            border: none;
+            outline: none;
+        }
+        input,
+        select,
+        textarea {
+            font-family: inherit;
+            outline: none;
+            border: none;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent);
+            border-radius: 10px;
+        }
+        img {
+            max-width: 100%;
+            display: block;
+        }
+
+        /* ===== UTILITY ===== */
+        .hidden {
+            display: none !important;
+        }
+        .flex {
+            display: flex;
+        }
+        .flex-col {
+            flex-direction: column;
+        }
+        .items-center {
+            align-items: center;
+        }
+        .justify-between {
+            justify-content: space-between;
+        }
+        .gap-1 {
+            gap: 8px;
+        }
+        .gap-2 {
+            gap: 16px;
+        }
+        .gap-3 {
+            gap: 24px;
+        }
+        .w-full {
+            width: 100%;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .text-muted {
+            color: var(--text-muted);
+        }
+        .text-accent {
+            color: var(--accent);
+        }
+        .text-success {
+            color: var(--success);
+        }
+        .text-danger {
+            color: var(--danger);
+        }
+        .text-warning {
+            color: var(--warning);
+        }
+        .text-sm {
+            font-size: 0.85rem;
+        }
+        .text-xs {
+            font-size: 0.7rem;
+        }
+        .font-bold {
+            font-weight: 700;
+        }
+        .font-semibold {
+            font-weight: 600;
+        }
+        .mt-1 {
+            margin-top: 8px;
+        }
+        .mt-2 {
+            margin-top: 16px;
+        }
+        .mt-3 {
+            margin-top: 24px;
+        }
+        .mb-1 {
+            margin-bottom: 8px;
+        }
+        .mb-2 {
+            margin-bottom: 16px;
+        }
+        .p-1 {
+            padding: 8px;
+        }
+        .p-2 {
+            padding: 16px;
+        }
+        .p-3 {
+            padding: 24px;
+        }
+        .rounded {
+            border-radius: var(--radius);
+        }
+        .rounded-sm {
+            border-radius: var(--radius-sm);
+        }
+        .shadow {
+            box-shadow: var(--shadow);
+        }
+        .relative {
+            position: relative;
+        }
+
+        /* ===== BUTTONS ===== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: var(--transition);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+        .btn-primary:hover {
+            background: var(--accent-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(108, 92, 231, 0.3);
+        }
+        .btn-success {
+            background: var(--success);
+            color: #fff;
+            border-color: var(--success);
+        }
+        .btn-success:hover {
+            background: #00a381;
+            transform: translateY(-2px);
+        }
+        .btn-danger {
+            background: var(--danger);
+            color: #fff;
+            border-color: var(--danger);
+        }
+        .btn-danger:hover {
+            background: #d63031;
+            transform: translateY(-2px);
+        }
+        .btn-warning {
+            background: var(--warning);
+            color: #1a1a2e;
+            border-color: var(--warning);
+        }
+        .btn-outline {
+            background: transparent;
+            border-color: var(--border-color);
+        }
+        .btn-outline:hover {
+            background: var(--bg-card);
+        }
+        .btn-sm {
+            padding: 6px 14px;
+            font-size: 0.8rem;
+        }
+        .btn-xs {
+            padding: 4px 10px;
+            font-size: 0.7rem;
+        }
+        .btn-icon {
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            border-radius: 50%;
+        }
+        .btn-block {
+            width: 100%;
+            justify-content: center;
+        }
+
+        /* ===== HEADER ===== */
+        .app-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: var(--header-height);
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            z-index: 100;
+            backdrop-filter: blur(12px);
+            transition: var(--transition);
+        }
+        .app-header .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+        .app-header .logo img {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+        .app-header .logo span {
+            color: var(--accent-light);
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-left: auto;
+        }
+        .header-actions .badge {
+            background: var(--accent);
+            color: #fff;
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.65rem;
+            font-weight: 700;
+        }
+        .header-actions .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: var(--transition);
+        }
+        .header-actions .user-avatar:hover {
+            border-color: var(--accent-light);
+        }
+        .header-actions .logout-btn {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+            padding: 6px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 0.8rem;
+            font-weight: 500;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .header-actions .logout-btn:hover {
+            background: var(--danger);
+            color: #fff;
+            border-color: var(--danger);
+        }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            position: fixed;
+            top: var(--header-height);
+            left: 0;
+            bottom: 0;
+            width: var(--sidebar-width);
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            padding: 16px 12px;
+            overflow-y: auto;
+            z-index: 90;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateX(0);
+        }
+        .sidebar.closed {
+            transform: translateX(-100%);
+        }
+        .sidebar .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: var(--transition);
+            margin-bottom: 2px;
+            cursor: pointer;
+        }
+        .sidebar .nav-item:hover {
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+        .sidebar .nav-item.active {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(108, 92, 231, 0.3);
+        }
+        .sidebar .nav-item i {
+            width: 20px;
+            text-align: center;
+            font-size: 1rem;
+        }
+        .sidebar .nav-section {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            padding: 16px 14px 6px;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        /* ===== MAIN CONTENT ===== */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            margin-top: var(--header-height);
+            padding: 24px;
+            min-height: calc(100vh - var(--header-height));
+            transition: var(--transition);
+        }
+        .main-content.expanded {
+            margin-left: 0;
+        }
+
+        /* ===== CARDS ===== */
+        .card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+            box-shadow: var(--shadow);
+        }
+        .card:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px);
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .card-header h3 {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        /* ===== STAT CARDS ===== */
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 18px 20px;
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--accent);
+        }
+        .stat-card .stat-icon {
+            font-size: 1.6rem;
+            margin-bottom: 6px;
+            color: var(--accent);
+        }
+        .stat-card .stat-value {
+            font-size: 1.6rem;
+            font-weight: 700;
+        }
+        .stat-card .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+        .stat-card .stat-change {
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+        .stat-card .stat-change.positive {
+            color: var(--success);
+        }
+        .stat-card .stat-change.negative {
+            color: var(--danger);
+        }
+
+        /* ===== FORMS ===== */
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            font-size: 0.85rem;
+            margin-bottom: 4px;
+            color: var(--text-secondary);
+        }
+        .form-group .form-control {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+            font-size: 0.9rem;
+        }
+        .form-group .form-control:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.15);
+        }
+        .form-group .form-control::placeholder {
+            color: var(--text-muted);
+        }
+        .form-group select.form-control {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23707090' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            padding-right: 40px;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        .form-row.three {
+            grid-template-columns: 1fr 1fr 1fr;
+        }
+
+        /* ===== IMAGE UPLOAD ===== */
+        .image-upload-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            background: var(--bg-primary);
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            border: 1px dashed var(--border-color);
+            transition: var(--transition);
+        }
+        .image-upload-wrapper:hover {
+            border-color: var(--accent);
+        }
+        .image-upload-wrapper .image-preview {
+            width: 80px;
+            height: 80px;
+            border-radius: var(--radius-sm);
+            object-fit: cover;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+        }
+        .image-upload-wrapper .image-preview.empty {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            font-size: 0.7rem;
+        }
+        .image-upload-wrapper .file-input-wrap {
+            position: relative;
+            flex: 1;
+        }
+        .image-upload-wrapper .file-input-wrap input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+        .image-upload-wrapper .file-input-wrap .file-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            transition: var(--transition);
+            cursor: pointer;
+        }
+        .image-upload-wrapper .file-input-wrap .file-label:hover {
+            border-color: var(--accent);
+            color: var(--text-primary);
+        }
+        .image-upload-wrapper .file-input-wrap .file-label i {
+            font-size: 1rem;
+        }
+        .image-upload-wrapper .file-name {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            max-width: 180px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .image-upload-wrapper .clear-image-btn {
+            background: none;
+            color: var(--text-muted);
+            font-size: 1rem;
+            transition: var(--transition);
+            padding: 4px 8px;
+        }
+        .image-upload-wrapper .clear-image-btn:hover {
+            color: var(--danger);
+        }
+
+        /* ===== MODAL ===== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(6px);
+            z-index: 200;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: fadeIn 0.2s ease;
+        }
+        .modal-overlay.hidden {
+            display: none;
+        }
+        .modal-content {
+            background: var(--bg-secondary);
+            border-radius: var(--radius);
+            max-width: 580px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 28px 32px;
+            border: 1px solid var(--border-color);
+            animation: slideUp 0.3s ease;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+        }
+        .modal-content .modal-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .modal-content .modal-close {
+            margin-left: auto;
+            background: none;
+            color: var(--text-muted);
+            font-size: 1.4rem;
+            transition: var(--transition);
+        }
+        .modal-content .modal-close:hover {
+            color: var(--text-primary);
+            transform: rotate(90deg);
+        }
+
+        /* ===== TABLES ===== */
+        .table-wrap {
+            overflow-x: auto;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        table th {
+            background: var(--bg-primary);
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-align: left;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+            white-space: nowrap;
+        }
+        table td {
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: middle;
+        }
+        table tr:hover td {
+            background: var(--bg-card-hover);
+        }
+        table .actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        /* ===== CHART CONTAINER ===== */
+        .chart-container {
+            position: relative;
+            height: 260px;
+            width: 100%;
+        }
+
+        /* ===== PRODUCT GRID ===== */
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 16px;
+        }
+        .product-card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 14px;
+            border: 1px solid var(--border-color);
+            text-align: center;
+            transition: var(--transition);
+            cursor: pointer;
+        }
+        .product-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+        }
+        .product-card img {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: var(--radius-sm);
+            margin: 0 auto 8px;
+            background: var(--bg-primary);
+        }
+        .product-card .name {
+            font-weight: 600;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .product-card .price {
+            color: var(--accent-light);
+            font-weight: 700;
+        }
+        .product-card .stock {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        /* ===== TOAST ===== */
+        .toast-container {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            z-index: 300;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .toast {
+            padding: 14px 22px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow);
+            animation: slideInRight 0.3s ease;
+            max-width: 360px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .toast.success {
+            border-left: 4px solid var(--success);
+        }
+        .toast.error {
+            border-left: 4px solid var(--danger);
+        }
+        .toast.warning {
+            border-left: 4px solid var(--warning);
+        }
+        .toast.info {
+            border-left: 4px solid var(--info);
+        }
+
+        /* ===== BOTTOM NAV (Mobile) ===== */
+        .bottom-nav {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 64px;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+            z-index: 95;
+            padding: 0 8px;
+            align-items: center;
+            justify-content: space-around;
+        }
+        .bottom-nav .nav-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            background: none;
+            color: var(--text-muted);
+            font-size: 0.6rem;
+            padding: 4px 12px;
+            border-radius: var(--radius-sm);
+            transition: var(--transition);
+        }
+        .bottom-nav .nav-btn i {
+            font-size: 1.2rem;
+        }
+        .bottom-nav .nav-btn.active {
+            color: var(--accent);
+        }
+        .bottom-nav .nav-btn.active i {
+            text-shadow: 0 0 20px rgba(108, 92, 231, 0.3);
+        }
+
+        /* ===== ANIMATIONS ===== */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        @keyframes slideUp {
+            from {
+                transform: translateY(30px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        @keyframes slideInRight {
+            from {
+                transform: translateX(40px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        @keyframes pulse {
+            0%,
+            100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 1024px) {
+            .stat-grid {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                width: 280px;
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            .main-content {
+                margin-left: 0;
+                padding: 16px;
+                padding-bottom: 80px;
+            }
+            .bottom-nav {
+                display: flex;
+            }
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            .form-row.three {
+                grid-template-columns: 1fr;
+            }
+            .stat-grid {
+                grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+                gap: 10px;
+            }
+            .modal-content {
+                padding: 20px 16px;
+                margin: 10px;
+                max-height: 95vh;
+            }
+            .product-grid {
+                grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            }
+            .app-header .logo span {
+                display: none;
+            }
+            .desktop-only {
+                display: none !important;
+            }
+            .header-actions .logout-btn span {
+                display: none;
+            }
+            .image-upload-wrapper {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .image-upload-wrapper .image-preview {
+                align-self: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stat-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .stat-card .stat-value {
+                font-size: 1.2rem;
+            }
+            .card {
+                padding: 14px;
+            }
+            .modal-content {
+                padding: 16px 12px;
+            }
+            .product-grid {
+                grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+                gap: 10px;
+            }
+            .product-card img {
+                width: 60px;
+                height: 60px;
+            }
+        }
+
+        /* ===== TAB CONTENT ===== */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.25s ease;
+        }
+        .tab-content.active {
+            display: block;
+        }
+
+        /* ===== MISC ===== */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 12px;
+            opacity: 0.4;
+        }
+        .badge-status {
+            display: inline-block;
+            padding: 2px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        .badge-status.active {
+            background: rgba(0, 184, 148, 0.2);
+            color: var(--success);
+        }
+        .badge-status.inactive {
+            background: rgba(225, 112, 85, 0.2);
+            color: var(--danger);
+        }
+        .exchange-rate-bar {
+            background: var(--bg-card);
+            border-radius: var(--radius-sm);
+            padding: 10px 18px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            border: 1px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+        .exchange-rate-bar .rate {
+            font-weight: 700;
+            color: var(--accent-light);
+        }
+
+        .logo-img {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        /* Desktop size toggle */
+        .desktop-size .main-content {
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* Stock alert blink */
+        .stock-alert-blink {
+            animation: pulse 1.2s ease infinite;
+            color: var(--danger);
+        }
+
+        /* Receipt preview */
+        .receipt-preview {
+            background: var(--bg-primary);
+            border-radius: var(--radius-sm);
+            padding: 20px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            white-space: pre-wrap;
+            border: 1px solid var(--border-color);
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        /* Dashboard theme toggle */
+        .dashboard-theme-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--bg-primary);
+            padding: 6px 14px 6px 18px;
+            border-radius: 30px;
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+        .dashboard-theme-toggle .toggle-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+        .dashboard-theme-toggle .toggle-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            background: var(--bg-secondary);
+            border-radius: 30px;
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: var(--transition);
+            flex-shrink: 0;
+        }
+        .dashboard-theme-toggle .toggle-switch .toggle-knob {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            transition: var(--transition);
+        }
+        .dashboard-theme-toggle .toggle-switch.active .toggle-knob {
+            left: 22px;
+            background: var(--warning);
+        }
+        .dashboard-theme-toggle .toggle-switch.active {
+            border-color: var(--warning);
+        }
+        .dashboard-theme-toggle .theme-icon {
+            font-size: 1rem;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== APP HEADER ===== -->
+    <header class="app-header" id="appHeader">
+        <div class="logo">
+            <img src="https://i.postimg.cc/Qx0p2GVk/file-00000000fa4c7246b72a6a8cfb5f877e.png" alt="Logo" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect fill=%22%236c5ce7%22 width=%22100%22 height=%22100%22/%3E%3Ctext x=%2250%22 y=%2255%22 text-anchor=%22middle%22 fill=%22white%22 font-size=%2240%22 font-weight=%22bold%22 font-family=%22sans-serif%22%3EX%3C/text%3E%3C/svg%3E'" />
+            <span>XBX <span>POS</span></span>
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-sm btn-outline desktop-only" id="themeToggle" title="Toggle Theme">
+                <i class="fas fa-moon"></i>
+            </button>
+            <button class="btn btn-sm btn-outline desktop-only" id="desktopToggle" title="Desktop Size">
+                <i class="fas fa-expand"></i>
+            </button>
+            <span class="text-sm text-muted desktop-only" id="headerStore">Store: All</span>
+            <div class="user-avatar" id="userAvatar" title="User Menu">A</div>
+            <button class="logout-btn" id="headerLogout" title="Logout">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Logout</span>
+            </button>
+            <button class="btn btn-sm btn-outline" id="menuToggle" style="display:none;">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- ===== SIDEBAR ===== -->
+    <nav class="sidebar" id="sidebar">
+        <div id="sidebarNav"></div>
+    </nav>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="main-content" id="mainContent">
+
+        <!-- ===== EXCHANGE RATE BAR ===== -->
+        <div class="exchange-rate-bar" id="exchangeRateBar">
+            <span><i class="fas fa-dollar-sign text-accent"></i> 1 USD = <span class="rate" id="rateDisplay">0.00</span> ETB</span>
+            <span class="text-muted text-xs">|</span>
+            <span class="text-xs text-muted">Updated: <span id="rateUpdated">-</span></span>
+            <button class="btn btn-xs btn-outline" onclick="openModal('exchangeRateModal')">
+                <i class="fas fa-edit"></i> Update Rate
+            </button>
+            <div style="margin-left:auto;display:flex;gap:8px;">
+                <button class="btn btn-xs btn-outline" id="currencyETB" onclick="setCurrency('ETB')">ETB</button>
+                <button class="btn btn-xs btn-primary" id="currencyUSD" onclick="setCurrency('USD')">USD</button>
+            </div>
+        </div>
+
+        <!-- ===== PAGE CONTENT ===== -->
+        <div id="pageContent"></div>
+    </main>
+
+    <!-- ===== BOTTOM NAV (Mobile) ===== -->
+    <nav class="bottom-nav" id="bottomNav"></nav>
+
+    <!-- ===== TOAST CONTAINER ===== -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- ===== MODALS ===== -->
+
+    <!-- Login Modal -->
+    <div class="modal-overlay" id="loginModal">
+        <div class="modal-content" style="max-width:420px;">
+            <div class="text-center mb-2">
+                <img src="https://i.postimg.cc/Qx0p2GVk/file-00000000fa4c7246b72a6a8cfb5f877e.png" style="width:72px;height:72px;border-radius:50%;margin:0 auto 12px;" onerror="this.style.display='none'" />
+                <h2 style="font-size:1.5rem;">XBX Online POS</h2>
+                <p class="text-muted text-sm">Multi-Store Inventory Management</p>
+            </div>
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input class="form-control" id="loginUser" placeholder="Enter username" value="Admin" required />
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input class="form-control" id="loginPass" type="password" placeholder="Enter password" value="admin123" required />
+                </div>
+                <button class="btn btn-primary btn-block" type="submit">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+            </form>
+            <p class="text-center text-xs text-muted mt-2">Demo: Admin / admin123</p>
+        </div>
+    </div>
+
+    <!-- Generic Modal -->
+    <div class="modal-overlay hidden" id="genericModal">
+        <div class="modal-content" id="genericModalContent">
+            <div class="modal-title">
+                <span id="genericModalTitle">Title</span>
+                <button class="modal-close" onclick="closeModal('genericModal')">&times;</button>
+            </div>
+            <div id="genericModalBody"></div>
+        </div>
+    </div>
+
+    <!-- Exchange Rate Modal -->
+    <div class="modal-overlay hidden" id="exchangeRateModal">
+        <div class="modal-content" style="max-width:400px;">
+            <div class="modal-title">
+                <span><i class="fas fa-dollar-sign"></i> Update Exchange Rate</span>
+                <button class="modal-close" onclick="closeModal('exchangeRateModal')">&times;</button>
+            </div>
+            <form onsubmit="updateExchangeRate(event)">
+                <div class="form-group">
+                    <label>1 USD to ETB</label>
+                    <input class="form-control" id="rateInput" type="number" step="0.01" placeholder="Enter rate" required />
+                </div>
+                <button class="btn btn-primary btn-block" type="submit">Update Rate</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== SCRIPTS ===== -->
+    <script>
+        // ============================================================
+        // DATA LAYER
+        // ============================================================
+        const DB = {
+            get(key, def) { try { const d = localStorage.getItem('xbx_' + key); return d ? JSON.parse(d) : def; } catch (
+                e) { return def; } },
+            set(key, val) { localStorage.setItem('xbx_' + key, JSON.stringify(val)); },
+            genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); },
+            now() { return new Date().toISOString(); },
+
+            users() { return this.get('users', []); },
+            setUsers(u) { this.set('users', u); },
+            stores() { return this.get('stores', []); },
+            setStores(s) { this.set('stores', s); },
+            products() { return this.get('products', []); },
+            setProducts(p) { this.set('products', p); },
+            categories() { return this.get('categories', []); },
+            setCategories(c) { this.set('categories', c); },
+            refreshments() { return this.get('refreshments', []); },
+            setRefreshments(r) { this.set('refreshments', r); },
+            sells() { return this.get('sells', []); },
+            setSells(s) { this.set('sells', s); },
+            buyProducts() { return this.get('buyProducts', []); },
+            setBuyProducts(b) { this.set('buyProducts', b); },
+            transfers() { return this.get('transfers', []); },
+            setTransfers(t) { this.set('transfers', t); },
+            creditCustomers() { return this.get('creditCustomers', []); },
+            setCreditCustomers(c) { this.set('creditCustomers', c); },
+            debits() { return this.get('debits', []); },
+            setDebits(d) { this.set('debits', d); },
+            returns() { return this.get('returns', []); },
+            setReturns(r) { this.set('returns', r); },
+            exchangeRate() { return this.get('exchangeRate', { usdToEtb: 55.0, updated: new Date().toISOString() }); },
+            setExchangeRate(e) { this.set('exchangeRate', e); },
+            settings() { return this.get('settings', { whatsapp: '', googleDrive: '', theme: 'dark',
+                    desktopMode: false }); },
+            setSettings(s) { this.set('settings', s); },
+            refreshmentTypes() { return this.get('refreshmentTypes', ['Tea', 'Coffee', 'Juice', 'Soft Drink', 'Snack']); },
+            setRefreshmentTypes(t) { this.set('refreshmentTypes', t); },
+        };
+
+        // ============================================================
+        // APP STATE
+        // ============================================================
+        const App = {
+            currentUser: null,
+            currentPage: 'dashboard',
+            currency: 'ETB',
+            chartInstances: {},
+            sidebarOpen: window.innerWidth > 768,
+            tempImageData: null, // for storing base64 image temporarily
+        };
+
+        // ============================================================
+        // TOAST SYSTEM
+        // ============================================================
+        function toast(message, type = 'info', duration = 3000) {
+            const container = document.getElementById('toastContainer');
+            const el = document.createElement('div');
+            el.className = `toast ${type}`;
+            const icons = { success: 'fa-check-circle', error: 'fa-times-circle', warning: 'fa-exclamation-triangle',
+                info: 'fa-info-circle' };
+            el.innerHTML = `<i class="fas ${icons[type] || icons.info}"></i> ${message}`;
+            container.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300); }, duration);
+        }
+
+        // ============================================================
+        // MODAL SYSTEM
+        // ============================================================
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        function openGenericModal(title, bodyHtml) {
+            document.getElementById('genericModalTitle').textContent = title;
+            document.getElementById('genericModalBody').innerHTML = bodyHtml;
+            openModal('genericModal');
+        }
+
+        // ============================================================
+        // IMAGE UPLOAD HELPERS
+        // ============================================================
+        function handleImageUpload(event, previewId, inputId, hiddenId) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // Check file size (max 2MB)
+            if (file.size > 2 * 1024 * 1024) {
+                toast('Image size must be less than 2MB', 'error');
+                event.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const base64 = e.target.result;
+                // Update preview
+                const preview = document.getElementById(previewId);
+                if (preview) {
+                    preview.src = base64;
+                    preview.classList.remove('empty');
+                }
+                // Store base64 in hidden input or temp
+                if (hiddenId) {
+                    document.getElementById(hiddenId).value = base64;
+                }
+                // Update file name display
+                const fileNameDisplay = document.getElementById(inputId + '_name');
+                if (fileNameDisplay) {
+                    fileNameDisplay.textContent = file.name;
+                }
+                App.tempImageData = base64;
+                toast('Image uploaded successfully!', 'success');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearImage(previewId, hiddenId, inputId) {
+            const preview = document.getElementById(previewId);
+            if (preview) {
+                preview.src = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2280%22 height=%2280%22%3E%3Crect fill=%22%23222240%22 width=%2280%22 height=%2280%22/%3E%3Ctext x=%2240%22 y=%2245%22 text-anchor=%22middle%22 fill=%22%23707090%22 font-size=%2220%22 font-family=%22sans-serif%22%3E📷%3C/text%3E%3C/svg%3E';
+                preview.classList.add('empty');
+            }
+            if (hiddenId) {
+                document.getElementById(hiddenId).value = '';
+            }
+            if (inputId) {
+                document.getElementById(inputId).value = '';
+                const fileNameDisplay = document.getElementById(inputId + '_name');
+                if (fileNameDisplay) fileNameDisplay.textContent = 'No file chosen';
+            }
+            App.tempImageData = null;
+            toast('Image cleared', 'info');
+        }
+
+        function createImageUploadHtml(previewId, inputId, hiddenId, currentImage, labelText = 'Choose Image') {
+            const previewSrc = currentImage || 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2280%22 height=%2280%22%3E%3Crect fill=%22%23222240%22 width=%2280%22 height=%2280%22/%3E%3Ctext x=%2240%22 y=%2245%22 text-anchor=%22middle%22 fill=%22%23707090%22 font-size=%2220%22 font-family=%22sans-serif%22%3E📷%3C/text%3E%3C/svg%3E';
+            const isEmpty = !currentImage;
+            return `
+                        <div class="image-upload-wrapper">
+                            <img id="${previewId}" src="${previewSrc}" class="image-preview ${isEmpty ? 'empty' : ''}" alt="Preview" />
+                            <div class="file-input-wrap">
+                                <div class="file-label">
+                                    <i class="fas fa-cloud-upload-alt"></i>
+                                    <span>${labelText}</span>
+                                </div>
+                                <input type="file" id="${inputId}" accept="image/*" capture="environment" onchange="handleImageUpload(event, '${previewId}', '${inputId}', '${hiddenId}')" />
+                            </div>
+                            <span class="file-name" id="${inputId}_name">${currentImage ? 'Image selected' : 'No file chosen'}</span>
+                            <button type="button" class="clear-image-btn" onclick="clearImage('${previewId}', '${hiddenId}', '${inputId}')" title="Clear image">
+                                <i class="fas fa-times-circle"></i>
+                            </button>
+                            <input type="hidden" id="${hiddenId}" value="${currentImage || ''}" />
+                        </div>
+                    `;
+        }
+
+        // ============================================================
+        // LOGIN
+        // ============================================================
+        function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUser').value.trim();
+            const password = document.getElementById('loginPass').value.trim();
+
+            if (username === 'Admin' && password === 'admin123') {
+                App.currentUser = { id: 'admin', username: 'Admin', fullName: 'Administrator', role: 'admin',
+                    store: null, active: true };
+                document.getElementById('loginModal').classList.add('hidden');
+                toast('Welcome Admin!', 'success');
+                initApp();
+                return;
+            }
+
+            const users = DB.users();
+            const found = users.find(u => u.username === username && u.password === password && u.active !== false);
+            if (found) {
+                App.currentUser = found;
+                document.getElementById('loginModal').classList.add('hidden');
+                toast(`Welcome ${found.fullName}!`, 'success');
+                initApp();
+                return;
+            }
+
+            toast('Invalid credentials!', 'error');
+        }
+
+        // ============================================================
+        // LOGOUT
+        // ============================================================
+        function logout() {
+            App.currentUser = null;
+            document.getElementById('loginModal').classList.remove('hidden');
+            document.getElementById('loginUser').value = 'Admin';
+            document.getElementById('loginPass').value = 'admin123';
+            Object.values(App.chartInstances).forEach(c => { if (c) { try { c.destroy(); } catch (e) {} } });
+            App.chartInstances = {};
+            toast('Logged out', 'info');
+        }
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        function initApp() {
+            seedData();
+            applySettings();
+            renderSidebar();
+            renderBottomNav();
+            renderPage('dashboard');
+            updateHeader();
+            updateExchangeRateDisplay();
+            document.getElementById('menuToggle').style.display = window.innerWidth <= 768 ? 'flex' : 'none';
+            document.getElementById('headerLogout').addEventListener('click', logout);
+        }
+
+        function seedData() {
+            if (DB.stores().length === 0) {
+                DB.setStores([
+                    { id: DB.genId(), name: 'Main Store', code: 'MS001', location: 'Addis Ababa', phone: '0912345678',
+                        email: 'main@xbx.com', manager: 'Admin', active: true },
+                    { id: DB.genId(), name: 'Branch 1', code: 'BR001', location: 'Adama', phone: '0923456789',
+                        email: 'branch1@xbx.com', manager: 'John', active: true },
+                ]);
+            }
+            if (DB.categories().length === 0) {
+                DB.setCategories([
+                    { id: DB.genId(), name: 'Electronics' },
+                    { id: DB.genId(), name: 'Clothing' },
+                    { id: DB.genId(), name: 'Food' },
+                    { id: DB.genId(), name: 'Beverages' },
+                ]);
+            }
+            if (DB.products().length === 0) {
+                const stores = DB.stores();
+                const cats = DB.categories();
+                DB.setProducts([
+                    { id: DB.genId(), name: 'Smartphone X', category: cats[0]?.name || 'Electronics', costPrice: 8000,
+                        sellPrice: 12000, stock: 15, minStock: 3, seller: 'Tech Ltd', supplier: 'Supplier A',
+                        store: stores[0]?.id || '', image: '', createdAt: DB.now() },
+                    { id: DB.genId(), name: 'Laptop Pro', category: cats[0]?.name || 'Electronics', costPrice: 25000,
+                        sellPrice: 35000, stock: 8, minStock: 2, seller: 'Tech Ltd', supplier: 'Supplier B',
+                        store: stores[0]?.id || '', image: '', createdAt: DB.now() },
+                    { id: DB.genId(), name: 'T-Shirt', category: cats[1]?.name || 'Clothing', costPrice: 300,
+                        sellPrice: 600, stock: 50, minStock: 10, seller: 'Fashion Co', supplier: 'Supplier C',
+                        store: stores[1]?.id || '', image: '', createdAt: DB.now() },
+                ]);
+            }
+            if (DB.sells().length === 0) {
+                const p = DB.products();
+                DB.setSells([
+                    { id: DB.genId(), items: [{ productId: p[0]?.id || '', name: p[0]?.name || 'Product', qty: 2,
+                            price: 12000 }], discount: 0, serviceFee: 0, customerName: 'Demo Customer',
+                        customerPhone: '0911111111', paymentMethod: 'Cash', bankName: '', total: 24000,
+                        store: p[0]?.store || '', createdAt: DB.now() },
+                ]);
+            }
+            if (!DB.exchangeRate().usdToEtb) {
+                DB.setExchangeRate({ usdToEtb: 55.0, updated: DB.now() });
+            }
+            if (DB.users().length === 0) {
+                const stores = DB.stores();
+                DB.setUsers([
+                    { id: DB.genId(), username: 'manager1', password: 'manager123', fullName: 'Store Manager',
+                        role: 'manager', store: stores[0]?.id || '', photo: '', active: true },
+                    { id: DB.genId(), username: 'user1', password: 'user123', fullName: 'Staff User',
+                        role: 'user', store: stores[0]?.id || '', photo: '', active: true },
+                ]);
+            }
+        }
+
+        // ============================================================
+        // SETTINGS & THEME
+        // ============================================================
+        function applySettings() {
+            const s = DB.settings();
+            if (s.theme === 'light') {
+                document.documentElement.setAttribute('data-theme', 'light');
+                document.getElementById('themeToggle').innerHTML = '<i class="fas fa-sun"></i>';
+                const toggle = document.getElementById('dashboardThemeToggle');
+                if (toggle) { toggle.classList.add('active');
+                    toggle.querySelector('.toggle-knob').style.left = '22px'; }
+            } else {
+                document.documentElement.removeAttribute('data-theme');
+                document.getElementById('themeToggle').innerHTML = '<i class="fas fa-moon"></i>';
+                const toggle = document.getElementById('dashboardThemeToggle');
+                if (toggle) { toggle.classList.remove('active');
+                    toggle.querySelector('.toggle-knob').style.left = '2px'; }
+            }
+            if (s.desktopMode) {
+                document.body.classList.add('desktop-size');
+                document.getElementById('desktopToggle').innerHTML = '<i class="fas fa-compress"></i>';
+            } else {
+                document.body.classList.remove('desktop-size');
+                document.getElementById('desktopToggle').innerHTML = '<i class="fas fa-expand"></i>';
+            }
+        }
+
+        function toggleTheme() {
+            const s = DB.settings();
+            s.theme = s.theme === 'dark' ? 'light' : 'dark';
+            DB.setSettings(s);
+            applySettings();
+            if (App.currentPage === 'dashboard') renderPage('dashboard');
+            toast(`Theme: ${s.theme}`, 'info');
+        }
+
+        function toggleDesktop() {
+            const s = DB.settings();
+            s.desktopMode = !s.desktopMode;
+            DB.setSettings(s);
+            applySettings();
+            toast(`Desktop Mode: ${s.desktopMode ? 'ON' : 'OFF'}`, 'info');
+        }
+
+        function toggleThemeFromDashboard() {
+            toggleTheme();
+            const s = DB.settings();
+            const toggle = document.getElementById('dashboardThemeToggle');
+            if (toggle) {
+                const isLight = s.theme === 'light';
+                toggle.classList.toggle('active', isLight);
+                const knob = toggle.querySelector('.toggle-knob');
+                if (knob) knob.style.left = isLight ? '22px' : '2px';
+            }
+        }
+
+        // ============================================================
+        // CURRENCY
+        // ============================================================
+        function setCurrency(curr) {
+            App.currency = curr;
+            document.getElementById('currencyETB').className = `btn btn-xs ${curr === 'ETB' ? 'btn-primary' : 'btn-outline'}`;
+            document.getElementById('currencyUSD').className = `btn btn-xs ${curr === 'USD' ? 'btn-primary' : 'btn-outline'}`;
+            renderPage(App.currentPage);
+        }
+
+        function formatMoney(amount) {
+            const rate = DB.exchangeRate().usdToEtb || 55;
+            if (App.currency === 'USD') {
+                return '$' + (amount / rate).toFixed(2);
+            }
+            return 'ETB ' + Number(amount).toFixed(2);
+        }
+
+        // ============================================================
+        // EXCHANGE RATE
+        // ============================================================
+        function updateExchangeRateDisplay() {
+            const r = DB.exchangeRate();
+            document.getElementById('rateDisplay').textContent = r.usdToEtb?.toFixed(2) || '0.00';
+            document.getElementById('rateUpdated').textContent = r.updated ? new Date(r.updated).toLocaleString() : '-';
+        }
+
+        function updateExchangeRate(e) {
+            e.preventDefault();
+            const val = parseFloat(document.getElementById('rateInput').value);
+            if (!val || val <= 0) { toast('Invalid rate', 'error'); return; }
+            DB.setExchangeRate({ usdToEtb: val, updated: DB.now() });
+            updateExchangeRateDisplay();
+            closeModal('exchangeRateModal');
+            toast('Exchange rate updated!', 'success');
+            renderPage(App.currentPage);
+        }
+
+        // ============================================================
+        // HEADER
+        // ============================================================
+        function updateHeader() {
+            const u = App.currentUser;
+            if (u) {
+                const avatar = document.getElementById('userAvatar');
+                avatar.textContent = u.fullName?.charAt(0).toUpperCase() || 'U';
+                avatar.title = `${u.fullName} (${u.role})`;
+                document.getElementById('headerStore').textContent = u.role === 'admin' ? 'Store: All' :
+                    `Store: ${DB.stores().find(s=>s.id===u.store)?.name || 'N/A'}`;
+            }
+        }
+
+        // ============================================================
+        // SIDEBAR
+        // ============================================================
+        function getNavItems() {
+            const role = App.currentUser?.role || 'user';
+            const all = [
+                { id: 'dashboard', label: 'Dashboard', icon: 'fa-chart-pie' },
+                { id: 'sell', label: 'Sell Now', icon: 'fa-cart-plus' },
+                { id: 'todaySell', label: 'Today Sell', icon: 'fa-calendar-day' },
+            ];
+            const adminOnly = [
+                { id: 'products', label: 'Products', icon: 'fa-boxes' },
+                { id: 'buyProduct', label: 'Buy Product', icon: 'fa-shopping-bag' },
+                { id: 'categories', label: 'Categories', icon: 'fa-tags' },
+                { id: 'refreshment', label: 'Refreshment', icon: 'fa-mug-saucer' },
+                { id: 'users', label: 'Users', icon: 'fa-users' },
+                { id: 'stores', label: 'Stores', icon: 'fa-store' },
+                { id: 'transfers', label: 'Transfers', icon: 'fa-exchange-alt' },
+                { id: 'creditCustomers', label: 'Credit Customers', icon: 'fa-hand-holding-dollar' },
+                { id: 'debit', label: 'Debit', icon: 'fa-file-invoice-dollar' },
+                { id: 'returns', label: 'Returns', icon: 'fa-undo-alt' },
+                { id: 'stockAlerts', label: 'Stock Alerts', icon: 'fa-exclamation-triangle' },
+                { id: 'reports', label: 'Reports', icon: 'fa-file-alt' },
+                { id: 'sheetData', label: 'Sheet Data', icon: 'fa-table' },
+                { id: 'settings', label: 'Settings', icon: 'fa-cog' },
+            ];
+            const managerOnly = [
+                { id: 'transfers', label: 'Transfers', icon: 'fa-exchange-alt' },
+                { id: 'refreshment', label: 'Refreshment', icon: 'fa-mug-saucer' },
+                { id: 'returns', label: 'Returns', icon: 'fa-undo-alt' },
+                { id: 'stockAlerts', label: 'Stock Alerts', icon: 'fa-exclamation-triangle' },
+                { id: 'reports', label: 'Reports', icon: 'fa-file-alt' },
+            ];
+            const userOnly = [
+                { id: 'creditCustomers', label: 'Credit Customer', icon: 'fa-hand-holding-dollar' },
+                { id: 'refreshment', label: 'Refreshment', icon: 'fa-mug-saucer' },
+                { id: 'returns', label: 'Returns', icon: 'fa-undo-alt' },
+                { id: 'stockAlerts', label: 'Stock Alerts', icon: 'fa-exclamation-triangle' },
+            ];
+
+            if (role === 'admin') return [...all, ...adminOnly];
+            if (role === 'manager') return [...all, ...managerOnly];
+            return [...all, ...userOnly];
+        }
+
+        function renderSidebar() {
+            const container = document.getElementById('sidebarNav');
+            const items = getNavItems();
+            let html = '';
+            const role = App.currentUser?.role || 'user';
+            const sections = { admin: 'Admin Panel', manager: 'Manager Panel', user: 'User Panel' };
+            html += `<div class="nav-section">${sections[role] || 'Menu'}</div>`;
+            items.forEach(item => {
+                const active = App.currentPage === item.id ? 'active' : '';
+                html += `<div class="nav-item ${active}" data-page="${item.id}" onclick="navigate('${item.id}')">
+                            <i class="fas ${item.icon}"></i> ${item.label}
+                         </div>`;
+            });
+            html += `<div class="nav-section">Account</div>`;
+            html += `<div class="nav-item" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</div>`;
+            container.innerHTML = html;
+        }
+
+        function renderBottomNav() {
+            const container = document.getElementById('bottomNav');
+            const items = getNavItems();
+            const top = items.slice(0, 5);
+            let html = '';
+            top.forEach(item => {
+                const active = App.currentPage === item.id ? 'active' : '';
+                html += `<button class="nav-btn ${active}" onclick="navigate('${item.id}')">
+                            <i class="fas ${item.icon}"></i>
+                            <span>${item.label}</span>
+                         </button>`;
+            });
+            html +=
+                `<button class="nav-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i><span>Menu</span></button>`;
+            container.innerHTML = html;
+        }
+
+        function toggleSidebar() {
+            App.sidebarOpen = !App.sidebarOpen;
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+
+        // ============================================================
+        // NAVIGATION
+        // ============================================================
+        function navigate(page) {
+            App.currentPage = page;
+            renderPage(page);
+            renderSidebar();
+            renderBottomNav();
+            if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ============================================================
+        // PAGE RENDERER
+        // ============================================================
+        function renderPage(page) {
+            const container = document.getElementById('pageContent');
+            const role = App.currentUser?.role || 'user';
+
+            switch (page) {
+                case 'dashboard':
+                    renderDashboard(container);
+                    break;
+                case 'sell':
+                    renderSell(container);
+                    break;
+                case 'todaySell':
+                    renderTodaySell(container);
+                    break;
+                case 'products':
+                    if (role !== 'admin') { container.innerHTML =
+                        '<div class="empty-state"><i class="fas fa-lock"></i><p>Access Denied</p></div>'; return; }
+                    renderProducts(container);
+                    break;
+                case 'buyProduct':
+                    if (role !== 'admin') { container.innerHTML =
+                        '<div class="empty-state"><i class="fas fa-lock"></i><p>Access Denied</p></div>'; return; }
+                    renderBuyProduct(container);
+                    break;
+                case 'categories':
+                    if (role !== 'admin') { container.innerHTML =
+                        '<div class="empty-state"><i class="fas fa-lock"></i><p>Access Denied</p></div>'; return; }
+                    renderCategories(container);
+                    break;
+                case 'refreshment':
+                    renderRefreshment(container);
+                    break;
+                case 'users':
+                    if (role !== 'admin') { container.innerHTML =
+                        '<div class="empty-state"><i class="fas fa-lock"></i><p>Access Denied</p></div>'; return; }
+                    renderUsers(container);
+                    break;
+                case 'stores':
+                    if (role !== 'admin') { container.innerHTML =
+                        '<div class="empty-state"><i class="fas fa-lock"></i><p>Access Denied</p></div>'; return; }
+                    renderStores(container);
+                    break;
+                case 'transfers':
+                    renderTransfers(container);
+                    break;
+                case 'creditCustomers':
+                    renderCreditCustomers(container);
+                    break;
+                case 'debit':
+                    if (role !== 'admin') { container.innerHTML =
+                        '<div class="empty-state"><i class="fas fa-lock"></i><p>Access Denied</p></div>'; return; }
+                    renderDebit(container);
+                    break;
+                case 'returns':
+                    renderReturns(container);
+                    break;
+                case 'stockAlerts':
+                    renderStockAlerts(container);
+                    break;
+                case 'reports':
+                    renderReports(container);
+                    break;
+                case 'sheetData':
+                    if (role !== 'admin') { container.innerHTML =
+                        '<div class="empty-state"><i class="fas fa-lock"></i><p>Access Denied</p></div>'; return; }
+                    renderSheetData(container);
+                    break;
+                case 'settings':
+                    if (role !== 'admin') { container.innerHTML =
+                        '<div class="empty-state"><i class="fas fa-lock"></i><p>Access Denied</p></div>'; return; }
+                    renderSettings(container);
+                    break;
+                default:
+                    container.innerHTML = '<div class="empty-state"><i class="fas fa-file"></i><p>Page not found</p></div>';
+            }
+
+            if (page === 'dashboard') setTimeout(initCharts, 300);
+        }
+
+        // ============================================================
+        // DASHBOARD
+        // ============================================================
+        function renderDashboard(container) {
+            const sells = DB.sells();
+            const products = DB.products();
+            const returns = DB.returns();
+            const debits = DB.debits();
+            const creditCustomers = DB.creditCustomers();
+            const user = App.currentUser;
+            const settings = DB.settings();
+            const isLight = settings.theme === 'light';
+
+            let filteredSells = sells;
+            let filteredProducts = products;
+            let filteredReturns = returns;
+            let filteredDebits = debits;
+            let filteredCredit = creditCustomers;
+
+            if (user && user.role !== 'admin' && user.store) {
+                filteredSells = sells.filter(s => s.store === user.store);
+                filteredProducts = products.filter(p => p.store === user.store);
+                filteredReturns = returns.filter(r => r.store === user.store);
+                filteredDebits = debits.filter(d => d.store === user.store);
+                filteredCredit = creditCustomers.filter(c => c.store === user.store);
+            }
+
+            const totalProfit = filteredSells.reduce((sum, s) => {
+                const items = s.items || [];
+                return sum + items.reduce((acc, item) => {
+                    const p = products.find(pr => pr.id === item.productId);
+                    if (p) return acc + ((p.sellPrice || 0) - (p.costPrice || 0)) * (item.qty || 1);
+                    return acc;
+                }, 0);
+            }, 0);
+
+            const totalReturns = filteredReturns.length;
+            const totalDebts = filteredDebits.reduce((sum, d) => sum + ((d.amount || 0) - (d.paidAmount || 0)), 0) +
+                filteredCredit.reduce((sum, c) => sum + ((c.totalAmount || 0) - (c.paidAmount || 0)), 0);
+            const stockValue = filteredProducts.reduce((sum, p) => sum + (p.costPrice || 0) * (p.stock || 0), 0);
+
+            const today = new Date().toDateString();
+            const todaySales = filteredSells.filter(s => new Date(s.createdAt).toDateString() === today);
+            const todayTotal = todaySales.reduce((sum, s) => sum + (s.total || 0), 0);
+
+            const month = new Date().getMonth();
+            const year = new Date().getFullYear();
+            const monthSales = filteredSells.filter(s => {
+                const d = new Date(s.createdAt);
+                return d.getMonth() === month && d.getFullYear() === year;
+            });
+            const monthTotal = monthSales.reduce((sum, s) => sum + (s.total || 0), 0);
+
+            const yearSales = filteredSells.filter(s => new Date(s.createdAt).getFullYear() === year);
+            const yearTotal = yearSales.reduce((sum, s) => sum + (s.total || 0), 0);
+
+            const themeToggleHtml = `
+                        <div class="dashboard-theme-toggle">
+                            <span class="theme-icon"><i class="fas fa-moon"></i></span>
+                            <span class="toggle-label">Dark/Light</span>
+                            <div class="toggle-switch ${isLight ? 'active' : ''}" id="dashboardThemeToggle" onclick="toggleThemeFromDashboard()">
+                                <div class="toggle-knob" style="left: ${isLight ? '22px' : '2px'};"></div>
+                            </div>
+                            <span class="theme-icon"><i class="fas fa-sun"></i></span>
+                        </div>
+                    `;
+
+            container.innerHTML = `
+                        <div class="flex items-center justify-between mb-2" style="flex-wrap:wrap;gap:12px;">
+                            <h2><i class="fas fa-chart-pie"></i> Dashboard</h2>
+                            ${themeToggleHtml}
+                        </div>
+                        <div class="stat-grid">
+                            <div class="stat-card"><div class="stat-icon">📈</div>
+                                <div class="stat-value">${formatMoney(totalProfit)}</div>
+                                <div class="stat-label">Total Profit</div></div>
+                            <div class="stat-card"><div class="stat-icon">🔄</div>
+                                <div class="stat-value">${totalReturns}</div>
+                                <div class="stat-label">Returns</div></div>
+                            <div class="stat-card"><div class="stat-icon">👥</div>
+                                <div class="stat-value">${formatMoney(totalDebts)}</div>
+                                <div class="stat-label">Debts</div></div>
+                            <div class="stat-card"><div class="stat-icon">📦</div>
+                                <div class="stat-value">${formatMoney(stockValue)}</div>
+                                <div class="stat-label">Stock Value</div></div>
+                            <div class="stat-card"><div class="stat-icon">📅</div>
+                                <div class="stat-value">${formatMoney(todayTotal)}</div>
+                                <div class="stat-label">Today Sales</div></div>
+                            <div class="stat-card"><div class="stat-icon">📅</div>
+                                <div class="stat-value">${formatMoney(todayTotal * 0.2)}</div>
+                                <div class="stat-label">Today Profit (est.)</div></div>
+                            <div class="stat-card"><div class="stat-icon">📆</div>
+                                <div class="stat-value">${formatMoney(monthTotal)}</div>
+                                <div class="stat-label">Month Sales</div></div>
+                            <div class="stat-card"><div class="stat-icon">📆</div>
+                                <div class="stat-value">${formatMoney(monthTotal * 0.2)}</div>
+                                <div class="stat-label">Month Profit (est.)</div></div>
+                            <div class="stat-card"><div class="stat-icon">📆</div>
+                                <div class="stat-value">${formatMoney(yearTotal)}</div>
+                                <div class="stat-label">Year Sales</div></div>
+                            <div class="stat-card"><div class="stat-icon">📆</div>
+                                <div class="stat-value">${formatMoney(yearTotal * 0.2)}</div>
+                                <div class="stat-label">Year Profit (est.)</div></div>
+                        </div>
+                        <div class="card mb-2">
+                            <div class="card-header"><h3><i class="fas fa-chart-line"></i> Sales Overview</h3></div>
+                            <div class="chart-container"><canvas id="dashboardChart"></canvas></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><h3><i class="fas fa-chart-pie"></i> Category Distribution</h3></div>
+                            <div class="chart-container"><canvas id="categoryChart"></canvas></div>
+                        </div>
+                    `;
+        }
+
+        function initCharts() {
+            Object.values(App.chartInstances).forEach(c => { if (c) { try { c.destroy(); } catch (e) {} } });
+            App.chartInstances = {};
+
+            const sells = DB.sells();
+            const user = App.currentUser;
+            let filtered = sells;
+            if (user && user.role !== 'admin' && user.store) {
+                filtered = sells.filter(s => s.store === user.store);
+            }
+
+            const days = [];
+            const values = [];
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                const ds = d.toDateString();
+                days.push(d.toLocaleDateString());
+                const total = filtered.filter(s => new Date(s.createdAt).toDateString() === ds)
+                    .reduce((sum, s) => sum + (s.total || 0), 0);
+                values.push(total);
+            }
+
+            const ctx1 = document.getElementById('dashboardChart');
+            if (ctx1) {
+                App.chartInstances.dashboard = new Chart(ctx1, {
+                    type: 'line',
+                    data: {
+                        labels: days,
+                        datasets: [{
+                            label: 'Sales (' + App.currency + ')',
+                            data: values,
+                            borderColor: '#6c5ce7',
+                            backgroundColor: 'rgba(108,92,231,0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: '#6c5ce7',
+                            pointBorderColor: '#fff',
+                            borderWidth: 2,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { labels: { color: getComputedStyle(document.documentElement)
+                                        .getPropertyValue('--text-secondary').trim() || '#a0a0c0' } }
+                        },
+                        scales: {
+                            y: { ticks: { color: getComputedStyle(document.documentElement)
+                                        .getPropertyValue('--text-muted').trim() || '#707090' } },
+                            x: { ticks: { color: getComputedStyle(document.documentElement)
+                                        .getPropertyValue('--text-muted').trim() || '#707090' } }
+                        }
+                    }
+                });
+            }
+
+            const products = DB.products();
+            const cats = {};
+            products.forEach(p => {
+                if (p.category) cats[p.category] = (cats[p.category] || 0) + (p.stock || 0);
+            });
+            const ctx2 = document.getElementById('categoryChart');
+            if (ctx2) {
+                App.chartInstances.category = new Chart(ctx2, {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(cats),
+                        datasets: [{
+                            data: Object.values(cats),
+                            backgroundColor: ['#6c5ce7', '#00b894', '#fdcb6e', '#e17055', '#74b9ff',
+                                '#fd79a8'
+                            ],
+                            borderColor: 'transparent',
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom', labels: { color: getComputedStyle(document
+                                        .documentElement).getPropertyValue('--text-secondary')
+                                        .trim() || '#a0a0c0' } }
+                        }
+                    }
+                });
+            }
+        }
+
+        // ============================================================
+        // SELL NOW
+        // ============================================================
+        let cart = [];
+
+        function renderSell(container) {
+            const products = DB.products();
+            const user = App.currentUser;
+            let filtered = products;
+            if (user && user.role !== 'admin' && user.store) {
+                filtered = products.filter(p => p.store === user.store);
+            }
+            const stores = DB.stores();
+            const categories = DB.categories();
+
+            let cartHtml = '';
+            let total = 0;
+            cart.forEach((item, idx) => {
+                const p = products.find(pr => pr.id === item.id);
+                const price = p ? p.sellPrice || 0 : 0;
+                const subtotal = price * item.qty;
+                total += subtotal;
+                cartHtml += `
+                            <div class="flex items-center justify-between gap-1" style="padding:6px 0;border-bottom:1px solid var(--border-color);">
+                                <span class="text-sm">${item.name} x${item.qty}</span>
+                                <span class="text-sm">${formatMoney(subtotal)}</span>
+                                <button class="btn btn-xs btn-danger" onclick="removeFromCart(${idx})"><i class="fas fa-times"></i></button>
+                            </div>
+                        `;
+            });
+
+            container.innerHTML = `
+                        <div class="card mb-2">
+                            <div class="card-header"><h3><i class="fas fa-search"></i> Search Products</h3></div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Search</label>
+                                    <input class="form-control" id="sellSearch" placeholder="Product name..." oninput="filterSellProducts()" />
+                                </div>
+                                <div class="form-group">
+                                    <label>Category</label>
+                                    <select class="form-control" id="sellCategory" onchange="filterSellProducts()">
+                                        <option value="">All</option>
+                                        ${categories.map(c => `<option value="${c.name}">${c.name}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Store</label>
+                                    <select class="form-control" id="sellStore" onchange="filterSellProducts()">
+                                        ${user && user.role !== 'admin' && user.store ? 
+                                            `<option value="${user.store}">${stores.find(s=>s.id===user.store)?.name||'Store'}</option>` :
+                                            `<option value="">All</option>${stores.filter(s=>s.active!==false).map(s => `<option value="${s.id}">${s.name}</option>`).join('')}`
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="product-grid" id="sellProductGrid">
+                                ${filtered.map(p => `
+                                    <div class="product-card" data-name="${p.name.toLowerCase()}" data-cat="${p.category||''}" data-store="${p.store||''}" onclick="addToCart('${p.id}')">
+                                        <img src="${p.image || 'https://via.placeholder.com/80/222240/6c5ce7?text=Product'}" alt="${p.name}" />
+                                        <div class="name">${p.name}</div>
+                                        <div class="price">${formatMoney(p.sellPrice||0)}</div>
+                                        <div class="stock">Stock: ${p.stock||0}</div>
+                                    </div>
+                                `).join('')}
+                                ${filtered.length === 0 ? '<div class="empty-state"><i class="fas fa-box-open"></i><p>No products found</p></div>' : ''}
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header"><h3><i class="fas fa-shopping-cart"></i> Cart (${cart.length} items)</h3></div>
+                            <div id="cartItems">${cartHtml || '<div class="empty-state"><i class="fas fa-cart-plus"></i><p>Cart is empty</p></div>'}</div>
+                            <div class="flex items-center justify-between" style="padding:12px 0;border-top:2px solid var(--border-color);">
+                                <span class="font-bold">Total: ${formatMoney(total)}</span>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group"><label>Discount</label><input class="form-control" id="sellDiscount" type="number" step="0.01" value="0" oninput="updateCartTotal()" /></div>
+                                <div class="form-group"><label>Service Fee</label><input class="form-control" id="sellServiceFee" type="number" step="0.01" value="0" oninput="updateCartTotal()" /></div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group"><label>Customer Name (optional)</label><input class="form-control" id="sellCustomerName" placeholder="Name" /></div>
+                                <div class="form-group"><label>Customer Phone (optional)</label><input class="form-control" id="sellCustomerPhone" placeholder="Phone" /></div>
+                            </div>
+                            <div class="form-group">
+                                <label>Payment Method</label>
+                                <select class="form-control" id="sellPaymentMethod">
+                                    <option value="Cash">Cash</option>
+                                    <option value="Kaafi">Kaafi</option>
+                                    <option value="CBE">CBE</option>
+                                    <option value="E-Birr">E-Birr</option>
+                                    <option value="Hello-Cash">Hello-Cash</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="form-group hidden" id="sellBankGroup">
+                                <label>Bank Name</label>
+                                <input class="form-control" id="sellBankName" placeholder="Enter bank name" />
+                            </div>
+                            <div class="flex gap-2" style="flex-wrap:wrap;">
+                                <button class="btn btn-success" onclick="submitSell()"><i class="fas fa-check"></i> Submit</button>
+                                <button class="btn btn-outline" onclick="clearCart()"><i class="fas fa-trash"></i> Clear Cart</button>
+                            </div>
+                        </div>
+                    `;
+
+            document.getElementById('sellPaymentMethod')?.addEventListener('change', function() {
+                document.getElementById('sellBankGroup').classList.toggle('hidden', this.value !== 'Other');
+            });
+            window._sellProducts = filtered;
+        }
+
+        function filterSellProducts() {
+            const search = document.getElementById('sellSearch')?.value?.toLowerCase() || '';
+            const cat = document.getElementById('sellCategory')?.value || '';
+            const store = document.getElementById('sellStore')?.value || '';
+            const grid = document.getElementById('sellProductGrid');
+            if (!grid) return;
+            const cards = grid.querySelectorAll('.product-card');
+            cards.forEach(card => {
+                const name = card.dataset.name || '';
+                const ccat = card.dataset.cat || '';
+                const cstore = card.dataset.store || '';
+                const matchName = name.includes(search);
+                const matchCat = !cat || ccat === cat;
+                const matchStore = !store || cstore === store;
+                card.style.display = (matchName && matchCat && matchStore) ? '' : 'none';
+            });
+        }
+
+        function addToCart(productId) {
+            const products = DB.products();
+            const p = products.find(pr => pr.id === productId);
+            if (!p) { toast('Product not found', 'error'); return; }
+            if ((p.stock || 0) <= 0) { toast('Out of stock!', 'warning'); return; }
+            const existing = cart.find(item => item.id === productId);
+            if (existing) {
+                if (existing.qty >= (p.stock || 0)) { toast('Not enough stock', 'warning'); return; }
+                existing.qty++;
+            } else {
+                cart.push({ id: productId, name: p.name, qty: 1 });
+            }
+            toast(`Added ${p.name}`, 'success');
+            renderPage('sell');
+        }
+
+        function removeFromCart(idx) {
+            cart.splice(idx, 1);
+            renderPage('sell');
+        }
+
+        function clearCart() {
+            cart = [];
+            renderPage('sell');
+        }
+
+        function updateCartTotal() {
+            renderPage('sell');
+        }
+
+        function submitSell() {
+            if (cart.length === 0) { toast('Cart is empty!', 'warning'); return; }
+            const products = DB.products();
+            const user = App.currentUser;
+            const discount = parseFloat(document.getElementById('sellDiscount')?.value) || 0;
+            const serviceFee = parseFloat(document.getElementById('sellServiceFee')?.value) || 0;
+            const customerName = document.getElementById('sellCustomerName')?.value || '';
+            const customerPhone = document.getElementById('sellCustomerPhone')?.value || '';
+            const paymentMethod = document.getElementById('sellPaymentMethod')?.value || 'Cash';
+            const bankName = document.getElementById('sellBankName')?.value || '';
+
+            let total = 0;
+            const items = cart.map(item => {
+                const p = products.find(pr => pr.id === item.id);
+                const price = p ? p.sellPrice || 0 : 0;
+                total += price * item.qty;
+                if (p) p.stock = (p.stock || 0) - item.qty;
+                return { productId: item.id, name: item.name, qty: item.qty, price };
+            });
+
+            total = total - discount + serviceFee;
+
+            const sell = {
+                id: DB.genId(),
+                items,
+                discount,
+                serviceFee,
+                customerName,
+                customerPhone,
+                paymentMethod,
+                bankName: paymentMethod === 'Other' ? bankName : '',
+                total,
+                store: user && user.role !== 'admin' ? user.store : (document.getElementById('sellStore')?.value || ''),
+                createdAt: DB.now(),
+            };
+
+            const sells = DB.sells();
+            sells.push(sell);
+            DB.setSells(sells);
+            DB.setProducts(products);
+
+            const receipt = generateReceipt(sell, items, total, discount, serviceFee, customerName, customerPhone,
+                paymentMethod);
+            const whatsapp = DB.settings().whatsapp || '';
+            const msg = encodeURIComponent(receipt);
+            const waLink = whatsapp ? `https://wa.me/${whatsapp}?text=${msg}` : '';
+
+            openGenericModal('Receipt', `
+                        <div class="receipt-preview">${receipt}</div>
+                        <div class="flex gap-2 mt-2" style="flex-wrap:wrap;">
+                            <button class="btn btn-success" onclick="window.open('${waLink}','_blank')">
+                                <i class="fab fa-whatsapp"></i> Send via WhatsApp
+                            </button>
+                            <button class="btn btn-outline" onclick="closeModal('genericModal');copyReceipt('${receipt.replace(/"/g,'\\"')}')">
+                                <i class="fas fa-copy"></i> Copy
+                            </button>
+                            <button class="btn btn-outline" onclick="closeModal('genericModal')">Close</button>
+                        </div>
+                    `);
+
+            cart = [];
+            toast('Sale completed!', 'success');
+            renderPage('sell');
+        }
+
+        function generateReceipt(sell, items, total, discount, serviceFee, customerName, customerPhone, paymentMethod) {
+            const store = DB.stores().find(s => s.id === sell.store);
+            const storeName = store?.name || 'XBX POS';
+            let r = `================================\n`;
+            r += `      XBX ONLINE POS\n`;
+            r += `      ${storeName}\n`;
+            r += `--------------------------------\n`;
+            r += `Date: ${new Date(sell.createdAt).toLocaleString()}\n`;
+            if (customerName) r += `Customer: ${customerName}\n`;
+            if (customerPhone) r += `Phone: ${customerPhone}\n`;
+            r += `--------------------------------\n`;
+            items.forEach(item => {
+                r += `${item.name} x${item.qty}  ${formatMoney(item.price*item.qty)}\n`;
+            });
+            r += `--------------------------------\n`;
+            if (discount > 0) r += `Discount: -${formatMoney(discount)}\n`;
+            if (serviceFee > 0) r += `Service Fee: +${formatMoney(serviceFee)}\n`;
+            r += `TOTAL: ${formatMoney(total)}\n`;
+            r += `Payment: ${paymentMethod}\n`;
+            r += `================================\n`;
+            r += `Thank you for shopping!\n`;
+            return r;
+        }
+
+        function copyReceipt(text) {
+            navigator.clipboard.writeText(text).then(() => toast('Receipt copied!', 'success'))
+                .catch(() => toast('Failed to copy', 'error'));
+        }
+
+        // ============================================================
+        // TODAY SELL
+        // ============================================================
+        function renderTodaySell(container) {
+            const sells = DB.sells();
+            const user = App.currentUser;
+            let filtered = sells;
+            if (user && user.role !== 'admin' && user.store) {
+                filtered = sells.filter(s => s.store === user.store);
+            }
+            const today = new Date().toDateString();
+            const todaySells = filtered.filter(s => new Date(s.createdAt).toDateString() === today);
+            const total = todaySells.reduce((sum, s) => sum + (s.total || 0), 0);
+
+            container.innerHTML = `
+                        <div class="stat-grid">
+                            <div class="stat-card"><div class="stat-icon">📅</div>
+                                <div class="stat-value">${todaySells.length}</div>
+                                <div class="stat-label">Orders Today</div></div>
+                            <div class="stat-card"><div class="stat-icon">💰</div>
+                                <div class="stat-value">${formatMoney(total)}</div>
+                                <div class="stat-label">Total Today</div></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><h3><i class="fas fa-list"></i> Today's Sales</h3></div>
+                            ${todaySells.length === 0 ? '<div class="empty-state"><i class="fas fa-calendar-day"></i><p>No sales today</p></div>' : `
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>#</th><th>Items</th><th>Total</th><th>Payment</th><th>Time</th></tr></thead>
+                                    <tbody>
+                                        ${todaySells.map((s,i) => `
+                                            <tr>
+                                                <td>${i+1}</td>
+                                                <td>${(s.items||[]).map(it=>it.name).join(', ')}</td>
+                                                <td>${formatMoney(s.total||0)}</td>
+                                                <td>${s.paymentMethod||'-'}</td>
+                                                <td>${new Date(s.createdAt).toLocaleTimeString()}</td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                            `}
+                        </div>
+                    `;
+        }
+
+        // ============================================================
+        // PRODUCTS (Admin) - with image upload
+        // ============================================================
+        function renderProducts(container) {
+            const products = DB.products();
+            const categories = DB.categories();
+            const stores = DB.stores();
+
+            container.innerHTML = `
+                        <div class="flex items-center justify-between mb-2" style="flex-wrap:wrap;gap:8px;">
+                            <h2><i class="fas fa-boxes"></i> Products</h2>
+                            <button class="btn btn-primary" onclick="openProductForm()"><i class="fas fa-plus"></i> Add Now</button>
+                        </div>
+                        <div class="card">
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>Image</th><th>Name</th><th>Category</th><th>Cost</th><th>Sell</th><th>Stock</th><th>Store</th><th>Actions</th></tr></thead>
+                                    <tbody>
+                                        ${products.map(p => `
+                                            <tr>
+                                                <td><img src="${p.image||'https://via.placeholder.com/40/222240/6c5ce7?text=P'}" style="width:40px;height:40px;border-radius:8px;object-fit:cover;" /></td>
+                                                <td>${p.name}</td>
+                                                <td>${p.category||'-'}</td>
+                                                <td>${formatMoney(p.costPrice||0)}</td>
+                                                <td>${formatMoney(p.sellPrice||0)}</td>
+                                                <td>${p.stock||0}</td>
+                                                <td>${stores.find(s=>s.id===p.store)?.name||'-'}</td>
+                                                <td>
+                                                    <div class="actions">
+                                                        <button class="btn btn-xs btn-primary" onclick="editProduct('${p.id}')"><i class="fas fa-edit"></i></button>
+                                                        <button class="btn btn-xs btn-danger" onclick="deleteProduct('${p.id}')"><i class="fas fa-trash"></i></button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                        ${products.length===0 ? '<tr><td colspan="8" class="text-center text-muted">No products</td></tr>' : ''}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+        }
+
+        function openProductForm(data) {
+            const categories = DB.categories();
+            const stores = DB.stores();
+            const isEdit = !!data;
+            const d = data || {};
+
+            const imageUploadHtml = createImageUploadHtml(
+                'productImagePreview',
+                'productImageInput',
+                'productImageHidden',
+                d.image || '',
+                'Choose Product Image'
+            );
+
+            const formHtml = `
+                        <form id="productForm" onsubmit="saveProduct(event)">
+                            <input type="hidden" id="pf_id" value="${d.id||''}" />
+                            <div class="form-group"><label>Product Name *</label><input class="form-control" id="pf_name" value="${d.name||''}" required /></div>
+                            <div class="form-group"><label>Category *</label>
+                                <select class="form-control" id="pf_category" required>
+                                    <option value="">Select</option>
+                                    ${categories.map(c => `<option value="${c.name}" ${d.category===c.name?'selected':''}>${c.name}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group"><label>Cost Price (ETB) *</label><input class="form-control" id="pf_cost" type="number" step="0.01" value="${d.costPrice||''}" required /></div>
+                                <div class="form-group"><label>Sell Price (ETB) *</label><input class="form-control" id="pf_sell" type="number" step="0.01" value="${d.sellPrice||''}" required /></div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group"><label>Initial Stock *</label><input class="form-control" id="pf_stock" type="number" value="${d.stock||0}" required /></div>
+                                <div class="form-group"><label>Min Stock Alert</label><input class="form-control" id="pf_minStock" type="number" value="${d.minStock||2}" /></div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group"><label>Seller Name (optional)</label><input class="form-control" id="pf_seller" value="${d.seller||''}" /></div>
+                                <div class="form-group"><label>Supplier (optional)</label><input class="form-control" id="pf_supplier" value="${d.supplier||''}" /></div>
+                            </div>
+                            <div class="form-group"><label>Store *</label>
+                                <select class="form-control" id="pf_store" required>
+                                    <option value="">Select</option>
+                                    ${stores.filter(s=>s.active!==false).map(s => `<option value="${s.id}" ${d.store===s.id?'selected':''}>${s.name}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Product Image</label>
+                                ${imageUploadHtml}
+                            </div>
+                            <div class="flex gap-2" style="flex-wrap:wrap;">
+                                <button class="btn btn-primary" type="submit"><i class="fas fa-save"></i> Save</button>
+                                <button class="btn btn-outline" type="button" onclick="closeModal('genericModal')">Cancel</button>
+                            </div>
+                        </form>
+                    `;
+            openGenericModal(isEdit ? 'Edit Product' : 'Add Product', formHtml);
+        }
+
+        function saveProduct(e) {
+            e.preventDefault();
+            const id = document.getElementById('pf_id').value;
+            const name = document.getElementById('pf_name').value.trim();
+            const category = document.getElementById('pf_category').value;
+            const costPrice = parseFloat(document.getElementById('pf_cost').value) || 0;
+            const sellPrice = parseFloat(document.getElementById('pf_sell').value) || 0;
+            const stock = parseInt(document.getElementById('pf_stock').value) || 0;
+            const minStock = parseInt(document.getElementById('pf_minStock').value) || 2;
+            const seller = document.getElementById('pf_seller').value.trim();
+            const supplier = document.getElementById('pf_supplier').value.trim();
+            const store = document.getElementById('pf_store').value;
+            const image = document.getElementById('productImageHidden').value.trim();
+
+            if (!name || !category || !store) { toast('Please fill required fields', 'warning'); return; }
+
+            const products = DB.products();
+            if (id) {
+                const idx = products.findIndex(p => p.id === id);
+                if (idx !== -1) {
+                    products[idx] = { ...products[idx], name, category, costPrice, sellPrice, stock, minStock, seller,
+                        supplier, store, image };
+                }
+                toast('Product updated!', 'success');
+            } else {
+                products.push({ id: DB.genId(), name, category, costPrice, sellPrice, stock, minStock, seller, supplier,
+                    store, image, createdAt: DB.now() });
+                toast('Product added!', 'success');
+            }
+            DB.setProducts(products);
+            closeModal('genericModal');
+            renderPage('products');
+        }
+
+        function editProduct(id) {
+            const p = DB.products().find(pr => pr.id === id);
+            if (p) openProductForm(p);
+        }
+
+        function deleteProduct(id) {
+            if (!confirm('Delete this product?')) return;
+            let products = DB.products();
+            products = products.filter(p => p.id !== id);
+            DB.setProducts(products);
+            toast('Product deleted', 'info');
+            renderPage('products');
+        }
+
+        // ============================================================
+        // BUY PRODUCT (Admin) - with image upload
+        // ============================================================
+        function renderBuyProduct(container) {
+            const buys = DB.buyProducts();
+            const stores = DB.stores();
+
+            container.innerHTML = `
+                        <div class="flex items-center justify-between mb-2" style="flex-wrap:wrap;gap:8px;">
+                            <h2><i class="fas fa-shopping-bag"></i> Buy Product</h2>
+                            <button class="btn btn-primary" onclick="openBuyForm()"><i class="fas fa-plus"></i> Buy Now</button>
+                        </div>
+                        <div class="card">
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>Image</th><th>Product</th><th>Category</th><th>Cost</th><th>Sell</th><th>Stock</th><th>Store</th><th>Actions</th></tr></thead>
+                                    <tbody>
+                                        ${buys.map(b => `
+                                            <tr>
+                                                <td><img src="${b.image||'https://via.placeholder.com/40/222240/6c5ce7?text=B'}" style="width:40px;height:40px;border-radius:8px;object-fit:cover;" /></td>
+                                                <td>${b.productName}</td>
+                                                <td>${b.category||'-'}</td>
+                                                <td>${formatMoney(b.costPrice||0)}</td>
+                                                <td>${formatMoney(b.sellPrice||0)}</td>
+                                                <td>${b.stock||0}</td>
+                                                <td>${stores.find(s=>s.id===b.store)?.name||'-'}</td>
+                                                <td>
+                                                    <div class="actions">
+                                                        <button class="btn btn-xs btn-success" onclick="transferToProduct('${b.id}')"><i class="fas fa-exchange-alt"></i> Transfer</button>
+                                                        <button class="btn btn-xs btn-primary" onclick="editBuy('${b.id}')"><i class="fas fa-edit"></i></button>
+                                                        <button class="btn btn-xs btn-danger" onclick="deleteBuy('${b.id}')"><i class="fas fa-trash"></i></button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                        ${buys.length===0 ? '<tr><td colspan="8" class="text-center text-muted">No purchases</td></tr>' : ''}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+        }
+
+        function openBuyForm(data) {
+            const categories = DB.categories();
+            const stores = DB.stores();
+            const isEdit = !!data;
+            const d = data || {};
+
+            const imageUploadHtml = createImageUploadHtml(
+                'buyImagePreview',
+                'buyImageInput',
+                'buyImageHidden',
+                d.image || '',
+                'Choose Product Image'
+            );
+
+            const formHtml = `
+                        <form id="buyForm" onsubmit="saveBuy(event)">
+                            <input type="hidden" id="bf_id" value="${d.id||''}" />
+                            <div class="form-group"><label>Product Name *</label><input class="form-control" id="bf_name" value="${d.productName||''}" required /></div>
+                            <div class="form-group"><label>Category *</label>
+                                <select class="form-control" id="bf_category" required>
+                                    <option value="">Select</option>
+                                    ${categories.map(c => `<option value="${c.name}" ${d.category===c.name?'selected':''}>${c.name}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group"><label>Cost Price (ETB) *</label><input class="form-control" id="bf_cost" type="number" step="0.01" value="${d.costPrice||''}" required /></div>
+                                <div class="form-group"><label>Sell Price (ETB) *</label><input class="form-control" id="bf_sell" type="number" step="0.01" value="${d.sellPrice||''}" required /></div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group"><label>Initial Stock *</label><input class="form-control" id="bf_stock" type="number" value="${d.stock||0}" required /></div>
+                                <div class="form-group"><label>Min Stock Alert</label><input class="form-control" id="bf_minStock" type="number" value="${d.minStock||2}" /></div>
+                            </div>
+                            <div class="form-group"><label>Supplier (optional)</label><input class="form-control" id="bf_supplier" value="${d.supplier||''}" /></div>
+                            <div class="form-group"><label>Payment Method</label>
+                                <select class="form-control" id="bf_payment">
+                                    <option value="Cash" ${d.paymentMethod==='Cash'?'selected':''}>Cash</option>
+                                    <option value="Kaafi" ${d.paymentMethod==='Kaafi'?'selected':''}>Kaafi</option>
+                                    <option value="CBE" ${d.paymentMethod==='CBE'?'selected':''}>CBE</option>
+                                    <option value="E-Birr" ${d.paymentMethod==='E-Birr'?'selected':''}>E-Birr</option>
+                                    <option value="Hello-Cash" ${d.paymentMethod==='Hello-Cash'?'selected':''}>Hello-Cash</option>
+                                    <option value="Other" ${d.paymentMethod==='Other'?'selected':''}>Other</option>
+                                </select>
+                            </div>
+                            <div class="form-group hidden" id="buyBankGroup"><label>Bank Name</label><input class="form-control" id="bf_bank" value="${d.bankName||''}" /></div>
+                            <div class="form-group"><label>Store *</label>
+                                <select class="form-control" id="bf_store" required>
+                                    <option value="">Select</option>
+                                    ${stores.filter(s=>s.active!==false).map(s => `<option value="${s.id}" ${d.store===s.id?'selected':''}>${s.name}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Product Image</label>
+                                ${imageUploadHtml}
+                            </div>
+                            <div class="flex gap-2" style="flex-wrap:wrap;">
+                                <button class="btn btn-primary" type="submit"><i class="fas fa-save"></i> Save</button>
+                                <button class="btn btn-outline" type="button" onclick="closeModal('genericModal')">Cancel</button>
+                            </div>
+                        </form>
+                    `;
+            openGenericModal(isEdit ? 'Edit Purchase' : 'Buy Product', formHtml);
+
+            document.getElementById('bf_payment')?.addEventListener('change', function() {
+                document.getElementById('buyBankGroup').classList.toggle('hidden', this.value !== 'Other');
+            });
+        }
+
+        function saveBuy(e) {
+            e.preventDefault();
+            const id = document.getElementById('bf_id').value;
+            const productName = document.getElementById('bf_name').value.trim();
+            const category = document.getElementById('bf_category').value;
+            const costPrice = parseFloat(document.getElementById('bf_cost').value) || 0;
+            const sellPrice = parseFloat(document.getElementById('bf_sell').value) || 0;
+            const stock = parseInt(document.getElementById('bf_stock').value) || 0;
+            const minStock = parseInt(document.getElementById('bf_minStock').value) || 2;
+            const supplier = document.getElementById('bf_supplier').value.trim();
+            const paymentMethod = document.getElementById('bf_payment').value;
+            const bankName = document.getElementById('bf_bank').value.trim();
+            const store = document.getElementById('bf_store').value;
+            const image = document.getElementById('buyImageHidden').value.trim();
+
+            if (!productName || !category || !store) { toast('Please fill required fields', 'warning'); return; }
+
+            const buys = DB.buyProducts();
+            if (id) {
+                const idx = buys.findIndex(b => b.id === id);
+                if (idx !== -1) {
+                    buys[idx] = { ...buys[idx], productName, category, costPrice, sellPrice, stock, minStock, supplier,
+                        paymentMethod, bankName, store, image };
+                }
+                toast('Purchase updated!', 'success');
+            } else {
+                buys.push({ id: DB.genId(), productName, category, costPrice, sellPrice, stock, minStock, supplier,
+                    paymentMethod, bankName, store, image, createdAt: DB.now() });
+                toast('Purchase added!', 'success');
+            }
+            DB.setBuyProducts(buys);
+            closeModal('genericModal');
+            renderPage('buyProduct');
+        }
+
+        function transferToProduct(buyId) {
+            const buys = DB.buyProducts();
+            const idx = buys.findIndex(b => b.id === buyId);
+            if (idx === -1) { toast('Not found', 'error'); return; }
+            const b = buys[idx];
+            const products = DB.products();
+            const existing = products.find(p => p.name === b.productName && p.store === b.store);
+            if (existing) {
+                existing.stock = (existing.stock || 0) + (b.stock || 0);
+                existing.costPrice = b.costPrice;
+                existing.sellPrice = b.sellPrice;
+                existing.minStock = b.minStock;
+                existing.category = b.category;
+                existing.image = b.image || existing.image;
+                toast('Stock updated!', 'success');
+            } else {
+                products.push({ id: DB.genId(), name: b.productName, category: b.category, costPrice: b.costPrice,
+                    sellPrice: b.sellPrice, stock: b.stock, minStock: b.minStock, seller: '', supplier: b
+                        .supplier || '', store: b.store, image: b.image || '', createdAt: DB.now() });
+                toast('Product transferred to registration!', 'success');
+            }
+            DB.setProducts(products);
+            buys.splice(idx, 1);
+            DB.setBuyProducts(buys);
+            renderPage('buyProduct');
+        }
+
+        function editBuy(id) {
+            const b = DB.buyProducts().find(p => p.id === id);
+            if (b) openBuyForm(b);
+        }
+
+        function deleteBuy(id) {
+            if (!confirm('Delete this purchase?')) return;
+            let buys = DB.buyProducts();
+            buys = buys.filter(b => b.id !== id);
+            DB.setBuyProducts(buys);
+            toast('Deleted', 'info');
+            renderPage('buyProduct');
+        }
+
+        // ============================================================
+        // CATEGORIES (Admin)
+        // ============================================================
+        function renderCategories(container) {
+            const categories = DB.categories();
+            container.innerHTML = `
+                        <div class="flex items-center justify-between mb-2" style="flex-wrap:wrap;gap:8px;">
+                            <h2><i class="fas fa-tags"></i> Categories</h2>
+                            <button class="btn btn-primary" onclick="openCategoryForm()"><i class="fas fa-plus"></i> Add Category</button>
+                        </div>
+                        <div class="card">
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>#</th><th>Name</th><th>Actions</th></tr></thead>
+                                    <tbody>
+                                        ${categories.map((c,i) => `
+                                            <tr>
+                                                <td>${i+1}</td>
+                                                <td>${c.name}</td>
+                                                <td>
+                                                    <button class="btn btn-xs btn-danger" onclick="deleteCategory('${c.id}')"><i class="fas fa-trash"></i></button>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                        ${categories.length===0 ? '<tr><td colspan="3" class="text-center text-muted">No categories</td></tr>' : ''}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+        }
+
+        function openCategoryForm() {
+            const formHtml = `
+                        <form id="catForm" onsubmit="saveCategory(event)">
+                            <div class="form-group"><label>Category Name *</label><input class="form-control" id="cat_name" placeholder="e.g. Electronics" required /></div>
+                            <button class="btn btn-primary" type="submit"><i class="fas fa-save"></i> Save</button>
+                        </form>
+                    `;
+            openGenericModal('Add Category', formHtml);
+        }
+
+        function saveCategory(e) {
+            e.preventDefault();
+            const name = document.getElementById('cat_name').value.trim();
+            if (!name) { toast('Enter category name', 'warning'); return; }
+            const cats = DB.categories();
+            if (cats.find(c => c.name.toLowerCase() === name.toLowerCase())) {
+                toast('Category already exists', 'warning');
+                return;
+            }
+            cats.push({ id: DB.genId(), name });
+            DB.setCategories(cats);
+            closeModal('genericModal');
+            toast('Category added!', 'success');
+            renderPage('categories');
+        }
+
+        function deleteCategory(id) {
+            if (!confirm('Delete this category?')) return;
+            let cats = DB.categories();
+            cats = cats.filter(c => c.id !== id);
+            DB.setCategories(cats);
+            toast('Deleted', 'info');
+            renderPage('categories');
+        }
+
+        // ============================================================
+        // REFRESHMENT
+        // ============================================================
+        function renderRefreshment(container) {
+            const refreshments = DB.refreshments();
+            const stores = DB.stores();
+            const types = DB.refreshmentTypes();
+            const user = App.currentUser;
+
+            let filtered = refreshments;
+            if (user && user.role !== 'admin' && user.store) {
+                filtered = refreshments.filter(r => r.store === user.store);
+            }
+
+            container.innerHTML = `
+                        <div class="flex items-center justify-between mb-2" style="flex-wrap:wrap;gap:8px;">
+                            <h2><i class="fas fa-mug-saucer"></i> Refreshment</h2>
+                            <button class="btn btn-primary" onclick="openRefreshmentForm()"><i class="fas fa-plus"></i> Add Now</button>
+                        </div>
+                        <div class="card">
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>Type</th><th>Amount</th><th>Person</th><th>Store</th><th>Date</th><th>Actions</th></tr></thead>
+                                    <tbody>
+                                        ${filtered.map(r => `
+                                            <tr>
+                                                <td>${r.type}</td>
+                                                <td>${formatMoney(r.amount||0)}</td>
+                                                <td>${r.personName||'-'}</td>
+                                                <td>${stores.find(s=>s.id===r.store)?.name||'-'}</td>
+                                                <td>${new Date(r.createdAt).toLocaleDateString()}</td>
+                                                <td>
+                                                    <button class="btn btn-xs btn-danger" onclick="deleteRefreshment('${r.id}')"><i class="fas fa-trash"></i></button>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                        ${filtered.length===0 ? '<tr><td colspan="6" class="text-center text-muted">No refreshments</td></tr>' : ''}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+        }
+
+        function openRefreshmentForm() {
+            const types = DB.refreshmentTypes();
+            const stores = DB.stores();
+            const user = App.currentUser;
+            const formHtml = `
+                        <form id="refreshForm" onsubmit="saveRefreshment(event)">
+                            <div class="form-group"><label>Type of Refreshment *</label>
+                                <select class="form-control" id="rf_type" required>
+                                    <option value="">Select</option>
+                                    ${types.map(t => `<option value="${t}">${t}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="form-group"><label>Amount (ETB) *</label><input class="form-control" id="rf_amount" type="number" step="0.01" required /></div>
+                            <div class="form-group"><label>Person Name</label><input class="form-control" id="rf_person" placeholder="Name" /></div>
+                            <div class="form-group"><label>Store *</label>
+                                <select class="form-control" id="rf_store" required>
+                                    ${user && user.role !== 'admin' && user.store ? 
+                                        `<option value="${user.store}">${stores.find(s=>s.id===user.store)?.name||'Store'}</option>` :
+                                        stores.filter(s=>s.active!==false).map(s => `<option value="${s.id}">${s.name}</option>`).join('')
+                                    }
+                                </select>
+                            </div>
+                            <button class="btn btn-primary" type="submit"><i class="fas fa-save"></i> Save</button>
+                        </form>
+                    `;
+            openGenericModal('Add Refreshment', formHtml);
+        }
+
+        function saveRefreshment(e) {
+            e.preventDefault();
+            const type = document.getElementById('rf_type').value;
+            const amount = parseFloat(document.getElementById('rf_amount').value) || 0;
+            const personName = document.getElementById('rf_person').value.trim();
+            const store = document.getElementById('rf_store').value;
+            if (!type || !store) { toast('Fill required fields', 'warning'); return; }
+
+            const items = DB.refreshments();
+            items.push({ id: DB.genId(), type, amount, personName, store, createdAt: DB.now() });
+            DB.setRefreshments(items);
+            closeModal('genericModal');
+            toast('Refreshment added!', 'success');
+            renderPage('refreshment');
+        }
+
+        function deleteRefreshment(id) {
+            if (!confirm('Delete?')) return;
+            let items = DB.refreshments();
+            items = items.filter(r => r.id !== id);
+            DB.setRefreshments(items);
+            toast('Deleted', 'info');
+            renderPage('refreshment');
+        }
+
+        // ============================================================
+        // USERS (Admin) - with photo upload
+        // ============================================================
+        function renderUsers(container) {
+            const users = DB.users();
+            const stores = DB.stores();
+
+            container.innerHTML = `
+                        <div class="flex items-center justify-between mb-2" style="flex-wrap:wrap;gap:8px;">
+                            <h2><i class="fas fa-users"></i> Users</h2>
+                            <button class="btn btn-primary" onclick="openUserForm()"><i class="fas fa-plus"></i> Add User</button>
+                        </div>
+                        <div class="card">
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>Photo</th><th>Username</th><th>Full Name</th><th>Role</th><th>Store</th><th>Status</th><th>Actions</th></tr></thead>
+                                    <tbody>
+                                        ${users.map(u => `
+                                            <tr>
+                                                <td><img src="${u.photo||'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2240%22%3E%3Crect fill=%22%236c5ce7%22 width=%2240%22 height=%2240%22 rx=%228%22/%3E%3Ctext x=%2220%22 y=%2226%22 text-anchor=%22middle%22 fill=%22white%22 font-size=%2218%22 font-weight=%22bold%22 font-family=%22sans-serif%22%3E${(u.fullName||'U').charAt(0).toUpperCase()}%3C/text%3E%3C/svg%3E'}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;" /></td>
+                                                <td>${u.username}</td>
+                                                <td>${u.fullName||'-'}</td>
+                                                <td>${u.role}</td>
+                                                <td>${stores.find(s=>s.id===u.store)?.name||'-'}</td>
+                                                <td><span class="badge-status ${u.active!==false?'active':'inactive'}">${u.active!==false?'Active':'Inactive'}</span></td>
+                                                <td>
+                                                    <div class="actions">
+                                                        <button class="btn btn-xs ${u.active!==false?'btn-warning':'btn-success'}" onclick="toggleUser('${u.id}')">
+                                                            <i class="fas ${u.active!==false?'fa-pause':'fa-play'}"></i>
+                                                        </button>
+                                                        <button class="btn btn-xs btn-danger" onclick="deleteUser('${u.id}')"><i class="fas fa-trash"></i></button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                        ${users.length===0 ? '<tr><td colspan="7" class="text-center text-muted">No users</td></tr>' : ''}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+        }
+
+        function openUserForm(data) {
+            const stores = DB.stores();
+            const isEdit = !!data;
+            const d = data || {};
+
+            const imageUploadHtml = createImageUploadHtml(
+                'userImagePreview',
+                'userImageInput',
+                'userImageHidden',
+                d.photo || '',
+                'Choose Photo'
+            );
+
+            const formHtml = `
+                        <form id="userForm" onsubmit="saveUser(event)">
+                            <input type="hidden" id="uf_id" value="${d.id||''}" />
+                            <div class="form-group"><label>Username *</label><input class="form-control" id="uf_username" value="${d.username||''}" required /></div>
+                            <div class="form-group"><label>Password *</label><input class="form-control" id="uf_password" type="password" value="${d.password||''}" ${isEdit?'':'required'} /></div>
+                            <div class="form-group"><label>Full Name *</label><input class="form-control" id="uf_fullname" value="${d.fullName||''}" required /></div>
+                            <div class="form-group"><label>Role *</label>
+                                <select class="form-control" id="uf_role" required>
+                                    <option value="admin" ${d.role==='admin'?'selected':''}>Admin</option>
+                                    <option value="manager" ${d.role==='manager'?'selected':''}>Manager</option>
+                                    <option value="user" ${d.role==='user'?'selected':''}>User</option>
+                                </select>
+                            </div>
+                            <div class="form-group"><label>Store</label>
+                                <select class="form-control" id="uf_store">
+                                    <option value="">None</option>
+                                    ${stores.filter(s=>s.active!==false).map(s => `<option value="${s.id}" ${d.store===s.id?'selected':''}>${s.name}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Photo</label>
+                                ${imageUploadHtml}
+                            </div>
+                            <button class="btn btn-primary" type="submit"><i class="fas fa-save"></i> Save</button>
+                        </form>
+                    `;
+            openGenericModal(isEdit ? 'Edit User' : 'Add User', formHtml);
+        }
+
+        function saveUser(e) {
+            e.preventDefault();
+            const id = document.getElementById('uf_id').value;
+            const username = document.getElementById('uf_username').value.trim();
+            const password = document.getElementById('uf_password').value;
+            const fullName = document.getElementById('uf_fullname').value.trim();
+            const role = document.getElementById('uf_role').value;
+            const store = document.getElementById('uf_store').value;
+            const photo = document.getElementById('userImageHidden').value.trim();
+
+            if (!username || !fullName || !role) { toast('Fill required fields', 'warning'); return; }
+            if (!id && !password) { toast('Password required', 'warning'); return; }
+
+            const users = DB.users();
+            const dup = users.find(u => u.username === username && u.id !== id);
+            if (dup) { toast('Username already exists', 'error'); return; }
+
+            if (id) {
+                const idx = users.findIndex(u => u.id === id);
+                if (idx !== -1) {
+                    users[idx] = { ...users[idx], username, fullName, role, store, photo };
+                    if (password) users[idx].password = password;
+                }
+                toast('User updated!', 'success');
+            } else {
+                users.push({ id: DB.genId(), username, password, fullName, role, store, photo, active: true });
+                toast('User added!', 'success');
+            }
+            DB.setUsers(users);
+            closeModal('genericModal');
+            renderPage('users');
+        }
+
+        function toggleUser(id) {
+            const users = DB.users();
+            const u = users.find(user => user.id === id);
+            if (u) {
+                u.active = u.active === false ? true : false;
+                DB.setUsers(users);
+                toast(`User ${u.active ? 'activated' : 'deactivated'}`, 'info');
+                renderPage('users');
+            }
+        }
+
+        function deleteUser(id) {
+            if (!confirm('Delete this user?')) return;
+            let users = DB.users();
+            users = users.filter(u => u.id !== id);
+            DB.setUsers(users);
+            toast('User deleted', 'info');
+            renderPage('users');
+        }
+
+        // ============================================================
+        // STORES (Admin)
+        // ============================================================
+        function renderStores(container) {
+            const stores = DB.stores();
+            container.innerHTML = `
+                        <div class="flex items-center justify-between mb-2" style="flex-wrap:wrap;gap:8px;">
+                            <h2><i class="fas fa-store"></i> Stores</h2>
+                            <button class="btn btn-primary" onclick="openStoreForm()"><i class="fas fa-plus"></i> Add Store</button>
+                        </div>
+                        <div class="card">
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>Name</th><th>Code</th><th>Location</th><th>Phone</th><th>Manager</th><th>Status</th><th>Actions</th></tr></thead>
+                                    <tbody>
+                                        ${stores.map(s => `
+                                            <tr>
+                                                <td>${s.name}</td>
+                                                <td>${s.code||'-'}</td>
+                                                <td>${s.location||'-'}</td>
+                                                <td>${s.phone||'-'}</td>
+                                                <td>${s.manager||'-'}</td>
+                                                <td><span class="badge-status ${s.active!==false?'active':'inactive'}">${s.active!==false?'Active':'Inactive'}</span></td>
+                                                <td>
+                                                    <div class="actions">
+                                                        <button class="btn btn-xs btn-primary" onclick="editStore('${s.id}')"><i class="fas fa-edit"></i></button>
+                                                        <button class="btn btn-xs ${s.active!==false?'btn-warning':'btn-success'}" onclick="toggleStore('${s.id}')">
+                                                            <i class="fas ${s.active!==false?'fa-pause':'fa-play'}"></i>
+                                                        </button>
+                                                        <button class="btn btn-xs btn-danger" onclick="deleteStore('${s.id}')"><i class="fas fa-trash"></i></button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                        ${stores.length===0 ? '<tr><td colspan="7" class="text-center text-muted">No stores</td></tr>' : ''}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+        }
+
+        function openStoreForm(data) {
+            const isEdit = !!data;
+            const d = data || {};
+            const formHtml = `
+                        <form id="storeForm" onsubmit="saveStore(event)">
+                            <input type="hidden" id="sf_id" value="${d.id||''}" />
+                            <div class="form-group"><label>Store Name *</label><input class="form-control" id="sf_name" value="${d.name||''}" required /></div>
+                            <div class="form-group"><label>Store Code</label><input class="form-control" id="sf_code" value="${d.code||''}" /></div>
+                            <div class="form-group"><label>Location</label><input class="form-control" id="sf_location" value="${d.location||''}" /></div>
+                            <div class="form-row">
+                                <div class="form-group"><label>Phone</label><input class="form-control" id="sf_phone" value="${d.phone||''}" /></div>
+                                <div class="form-group"><label>Email</label><input class="form-control" id="sf_email" type="email" value="${d.email||''}" /></div>
+                            </div>
+                            <div class="form-group"><label>Manager</label><input class="form-control" id="sf_manager" value="${d.manager||''}" /></div>
+                            <button class="btn btn-primary" type="submit"><i class="fas fa-save"></i> Save</button>
+                        </form>
+                    `;
+            openGenericModal(isEdit ? 'Edit Store' : 'Add Store', formHtml);
+        }
+
+        function saveStore(e) {
+            e.preventDefault();
+            const id = document.getElementById('sf_id').value;
+            const name = document.getElementById('sf_name').value.trim();
+            const code = document.getElementById('sf_code').value.trim();
+            const location = document.getElementById('sf_location').value.trim();
+            const phone = document.getElementById('sf_phone').value.trim();
+            const email = document.getElementById('sf_email').value.trim();
+            const manager = document.getElementById('sf_manager').value.trim();
+
+            if (!name) { toast('Store name required', 'warning'); return; }
+
+            const stores = DB.stores();
+            if (id) {
+                const idx = stores.findIndex(s => s.id === id);
+                if (idx !== -1) {
+                    stores[idx] = { ...stores[idx], name, code, location, phone, email, manager };
+                }
+                toast('Store updated!', 'success');
+            } else {
+                stores.push({ id: DB.genId(), name, code, location, phone, email, manager, active: true });
+                toast('Store added!', 'success');
+            }
+            DB.setStores(stores);
+            closeModal('genericModal');
+            renderPage('stores');
+        }
+
+        function editStore(id) {
+            const s = DB.stores().find(st => st.id === id);
+            if (s) openStoreForm(s);
+        }
+
+        function toggleStore(id) {
+            const stores = DB.stores();
+            const s = stores.find(st => st.id === id);
+            if (s) {
+                s.active = s.active === false ? true : false;
+                DB.setStores(stores);
+                toast(`Store ${s.active ? 'activated' : 'deactivated'}`, 'info');
+                renderPage('stores');
+            }
+        }
+
+        function deleteStore(id) {
+            if (!confirm('Delete this store?')) return;
+            let stores = DB.stores();
+            stores = stores.filter(s => s.id !== id);
+            DB.setStores(stores);
+            toast('Store deleted', 'info');
+            renderPage('stores');
+        }
+
+        // ============================================================
+        // TRANSFERS
+        // ============================================================
+        function renderTransfers(container) {
+            const transfers = DB.transfers();
+            const products = DB.products();
+            const stores = DB.stores();
+            const user = App.currentUser;
+
+            let filtered = transfers;
+            if (user && user.role !== 'admin' && user.store) {
+                filtered = transfers.filter(t => t.fromStore === user.store || t.toStore === user.store);
+            }
+
+            container.innerHTML = `
+                        <div class="flex items-center justify-between mb-2" style="flex-wrap:wrap;gap:8px;">
+                            <h2><i class="fas fa-exchange-alt"></i> Transfers</h2>
+                            <button class="btn btn-primary" onclick="openTransferForm()"><i class="fas fa-plus"></i> Transfer Product</button>
+                        </div>
+                        <div class="card">
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>Product</th><th>From</th><th>To</th><th>Qty</th><th>Date</th><th>Actions</th></tr></thead>
+                                    <tbody>
+                                        ${filtered.map(t => `
+                                            <tr>
+                                                <td>${products.find(p=>p.id===t.productId)?.name||'-'}</td>
+                                                <td>${stores.find(s=>s.id===t.fromStore)?.name||'-'}</td>
+                                                <td>${stores.find(s=>s.id===t.toStore)?.name||'-'}</td>
+                                                <td>${t.qty||0}</td>
+                                                <td>${new Date(t.createdAt).toLocaleDateString()}</td>
+                                                <td>
+                                                    <div class="actions">
+                                                        <button class="btn btn-xs btn-danger" onclick="deleteTransfer('${t.id}')"><i class="fas fa-trash"></i></button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                        ${filtered.length===0 ? '<tr><td colspan="6" class="text-center text-muted">No transfers</td></tr>' : ''}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+        }
+
+        function openTransferForm() {
+            const products = DB.products();
+            const stores = DB.stores();
+            const user = App.currentUser;
+
+            const formHtml = `
+                        <form id="transferForm" onsubmit="saveTransfer(event)">
+                            <div class="form-group"><label>Product *</label>
+                                <select class="form-control" id="tf_product" required>
+                                    <option value="">Select</option>
+                                    ${products.filter(p=>p.stock>0).map(p => `<option value="${p.id}">${p.name} (Stock: ${p.stock})</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="form-group"><label>From Store *</label>
+                                <select class="form-control" id="tf_from" required>
+                                    ${user && user.role !== 'admin' && user.store ? 
+                                        `<option value="${user.store}">${stores.find(s=>s.id===user.store)?.name||'Store'}</option>` :
+                                        stores.filter(s=>s.active!==false).map(s => `<option value="${s.id}">${s.name}</option>`).join('')
+                                    }
+                                </select>
+                            </div>
+                            <div class="form-group"><label>To Store *</label>
+                                <select class="form-control" id="tf_to" required>
+                                    ${stores.filter(s=>s.active!==false).map(s => `<option value="${s.id}">${s.name}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="form-group"><label>Quantity *</label><input class="form-control" id="tf_qty" type="number" min="1" required /></div>
+                            <button class="btn btn-primary" type="submit"><i class="fas fa-exchange-alt"></i> Transfer</button>
+                        </form>
+                    `;
+            openGenericModal('Transfer Product', formHtml);
+        }
+
+        function saveTransfer(e) {
+            e.preventDefault();
+            const productId = document.getElementById('tf_product').value;
+            const fromStore = document.getElementById('tf_from').value;
+            const toStore = document.getElementById('tf_to').value;
+            const qty = parseInt(document.getElementById('tf_qty').value) || 0;
+
+            if (!productId || !fromStore || !toStore || qty <= 0) {
+                toast('Fill all fields', 'warning');
+                return;
+            }
+            if (fromStore === toStore) { toast('Stores must be different', 'warning'); return; }
+
+            const products = DB.products();
+            const p = products.find(pr => pr.id === productId);
+            if (!p) { toast('Product not found', 'error'); return; }
+            if ((p.stock || 0) < qty) { toast('Not enough stock', 'error'); return; }
+
+            p.stock = (p.stock || 0) - qty;
+
+            const dest = products.find(pr => pr.name === p.name && pr.store === toStore);
+            if (dest) {
+                dest.stock = (dest.stock || 0) + qty;
+            } else {
+                products.push({ ...p, id: DB.genId(), store: toStore, stock: qty, createdAt: DB.now() });
+            }
+
+            DB.setProducts(products);
+
+            const transfers = DB.transfers();
+            transfers.push({ id: DB.genId(), productId, fromStore, toStore, qty, createdAt: DB.now() });
+            DB.setTransfers(transfers);
+
+            closeModal('genericModal');
+            toast('Transfer completed!', 'success');
+            renderPage('transfers');
+        }
+
+        function deleteTransfer(id) {
+            if (!confirm('Delete this transfer?')) return;
+            let transfers = DB.transfers();
+            transfers = transfers.filter(t => t.id !== id);
+            DB.setTransfers(transfers);
+            toast('Deleted', 'info');
+            renderPage('transfers');
+        }
+
+        // ============================================================
+        // CREDIT CUSTOMERS
+        // ============================================================
+        function renderCreditCustomers(container) {
+            const credits = DB.creditCustomers();
+            const products = DB.products();
+            const stores = DB.stores();
+            const user = App.currentUser;
+
+            let filtered = credits;
+            if (user && user.role !== 'admin' && user.store) {
+                filtered = credits.filter(c => c.store === user.store);
+            }
+
+            container.innerHTML = `
+                        <div class="flex items-center justify-between mb-2" style="flex-wrap:wrap;gap:8px;">
+                            <h2><i class="fas fa-hand-holding-dollar"></i> Credit Customers</h2>
+                            <button class="btn btn-primary" onclick="openCreditForm()"><i class="fas fa-plus"></i> Add Credit</button>
+                        </div>
+                        <div class="card">
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>Product</th><th>Customer</th><th>Total</th><th>Paid</th><th>Remaining</th><th>Store</th><th>Actions</th></tr></thead>
+                                    <tbody>
+                                        ${filtered.map(c => `
+                                            <tr>
+                                                <td>${products.find(p=>p.id===c.productId)?.name||c.productName||'-'}</td>
+                                                <td>${c.customerName||'-'}</td>
+                                                <td>${formatMoney(c.totalAmount||0)}</td>
+                                                <td>${formatMoney(c.paidAmount||0)}</td>
+                                                <td class="text-danger">${formatMoney((c.totalAmount||0)-(c.paidAmount||0))}</td>
+                                                <td>${stores.find(s=>s.id===c.store)?.name||'-'}</td>
+                                                <td>
+                                                    <div class="actions">
+                                                        <button class="btn btn-xs btn-primary" onclick="editCredit('${c.id}')"><i class="fas fa-edit"></i></button>
+                                                        <button class="btn btn-xs btn-danger" onclick="deleteCredit('${c.id}')"><i class="fas fa-trash"></i></button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                        ${filtered.length===0 ? '<tr><td colspan="7" class="text-center text-muted">No credit customers</td></tr>' : ''}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+        }
+
+        function openCreditForm(data) {
+            const products = DB.products();
+            const stores = DB.stores();
+            const user = App.currentUser;
+            const isEdit = !!data;
+            const d = data || {};
+
+            const formHtml = `
+                        <form id="creditForm" onsubmit="saveCredit(event)">
+                            <input type="hidden" id="cf_id" value="${d.id||''}" />
+                            <div class="form-group"><label>Product *</label>
+                                <select class="form-control" id="cf_product" required>
+                                    <option value="">Select</option>
+                                    ${products.map(p => `<option value="${p.id}" ${d.productId===p.id?'selected':''}>${p.name} (${formatMoney(p.sellPrice||0)})</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="form-group"><label>Customer Name *</label><input class="form-control" id="cf_customer" value="${d.customerName||''}" required /></div>
+                            <div class="form-group"><label>Phone</label><input class="form-control" id="cf_phone" value="${d.phone||''}" /></div>
+                            <div class="form-row">
+                                <div class="form-group"><label>Total Amount *</label><input class="form-control" id="cf_total" type="number" step="0.01" value="${d.totalAmount||''}" required /></div>
+                                <div class="form-group"><label>Paid Amount</label><input class="form-control" id="cf_paid" type="number" step="0.01" value="${d.paidAmount||0}" /></div>
+                            </div>
+                            <div class="form-group"><label>Store *</label>
+                                <select class="form-control" id="cf_store" required>
+                                    ${user && user.role !== 'admin' && user.store ? 
+                                        `<option value="${user.store}">${stores.find(s=>s.id===user.store)?.name||'Store'}</option>` :
+                                        stores.filter(s=>s.active!==false).map(s => `<option value="${s.id}" ${d.store===s.id?'selected':''}>${s.name}</option>`).join('')
+                                    }
+                                </select>
+                            </div>
+                            <div class="form-group"><label>Product Name (for display)</label><input class="form-control" id="cf_pname" value="${d.productName||''}" /></div>
+                            <button class="btn btn-primary" type="submit"><i class="fas fa-save"></i> Save</button>
+                        </form>
+                    `;
+            openGenericModal(isEdit ? 'Edit Credit' : 'Add Credit Customer', formHtml);
+        }
+
+        function saveCredit(e) {
+            e.preventDefault();
+            const id = document.getElementById('cf_id').value;
+            const productId = document.getElementById('cf_product').value;
+            const customerName = document.getElementById('cf_customer').value.trim();
+            const phone = document.getElementById('cf_phone').value.trim();
+            const totalAmount = parseFloat(document.getElementById('cf_total').value) || 0;
+            const paidAmount = parseFloat(document.getElementById('cf_paid').value) || 0;
+            const store = document.getElementById('cf_store').value;
+            const productName = document.getElementById('cf_pname').value.trim();
+
+            if (!productId || !customerName || !store || totalAmount <= 0) {
+                toast('Fill required fields', 'warning');
+                return;
+            }
+
+            const credits = DB.creditCustomers();
+            const p = DB.products().find(pr => pr.id === productId);
+            const pname = productName || p?.name || '';
+
+            if (id) {
+                const idx = credits.findIndex(c => c.id === id);
+                if (idx !== -1) {
+                    credits[idx] = { ...credits[idx], productId, customerName, phone, totalAmount, paidAmount, store,
+                        productName: pname };
+                }
+                toast('Credit updated!', 'success');
+            } else {
+                credits.push({ id: DB.genId(), productId, customerName, phone, totalAmount, paidAmount, store,
+                    productName: pname, createdAt: DB.now() });
+                toast('Credit added!', 'success');
+            }
+            DB.setCreditCustomers(credits);
+            closeModal('genericModal');
+            renderPage('creditCustomers');
+        }
+
+        function editCredit(id) {
+            const c = DB.creditCustomers().find(cr => cr.id === id);
+            if (c) openCreditForm(c);
+        }
+
+        function deleteCredit(id) {
+            if (!confirm('Delete this credit?')) return;
+            let credits = DB.creditCustomers();
+            credits = credits.filter(c => c.id !== id);
+            DB.setCreditCustomers(credits);
+            toast('Deleted', 'info');
+            renderPage('creditCustomers');
+        }
+
+        // ============================================================
+        // DEBIT (Admin)
+        // ============================================================
+        function renderDebit(container) {
+            const debits = DB.debits();
+            const stores = DB.stores();
+
+            container.innerHTML = `
+                        <div class="flex items-center justify-between mb-2" style="flex-wrap:wrap;gap:8px;">
+                            <h2><i class="fas fa-file-invoice-dollar"></i> Debit</h2>
+                            <button class="btn btn-primary" onclick="openDebitForm()"><i class="fas fa-plus"></i> Add Now</button>
+                        </div>
+                        <div class="card">
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>Name</th><th>Phone</th><th>Job</th><th>Amount</th><th>Paid</th><th>Remaining</th><th>Store</th><th>Actions</th></tr></thead>
+                                    <tbody>
+                                        ${debits.map(d => `
+                                            <tr>
+                                                <td>${d.fullName}</td>
+                                                <td>${d.phone||'-'}</td>
+                                                <td>${d.job||'-'}</td>
+                                                <td>${formatMoney(d.amount||0)}</td>
+                                                <td>${formatMoney(d.paidAmount||0)}</td>
+                                                <td class="text-danger">${formatMoney((d.amount||0)-(d.paidAmount||0))}</td>
+                                                <td>${stores.find(s=>s.id===d.store)?.name||'-'}</td>
+                                                <td>
+                                                    <div class="actions">
+                                                        <button class="btn btn-xs btn-primary" onclick="editDebit('${d.id}')"><i class="fas fa-edit"></i></button>
+                                                        <button class="btn btn-xs btn-danger" onclick="deleteDebit('${d.id}')"><i class="fas fa-trash"></i></button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                        ${debits.length===0 ? '<tr><td colspan="8" class="text-center text-muted">No debits</td></tr>' : ''}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+        }
+
+        function openDebitForm(data) {
+            const stores = DB.stores();
+            const isEdit = !!data;
+            const d = data || {};
+            const formHtml = `
+                        <form id="debitForm" onsubmit="saveDebit(event)">
+                            <input type="hidden" id="df_id" value="${d.id||''}" />
+                            <div class="form-group"><label>Full Name *</label><input class="form-control" id="df_name" value="${d.fullName||''}" required /></div>
+                            <div class="form-group"><label>Phone</label><input class="form-control" id="df_phone" value="${d.phone||''}" /></div>
+                            <div class="form-group"><label>Job</label><input class="form-control" id="df_job" value="${d.job||''}" /></div>
+                            <div class="form-row">
+                                <div class="form-group"><label>Amount *</label><input class="form-control" id="df_amount" type="number" step="0.01" value="${d.amount||''}" required /></div>
+                                <div class="form-group"><label>Paid Amount</label><input class="form-control" id="df_paid" type="number" step="0.01" value="${d.paidAmount||0}" /></div>
+                            </div>
+                            <div class="form-group"><label>Store *</label>
+                                <select class="form-control" id="df_store" required>
+                                    ${stores.filter(s=>s.active!==false).map(s => `<option value="${s.id}" ${d.store===s.id?'selected':''}>${s.name}</option>`).join('')}
+                                </select>
+                            </div>
+                            <button class="btn btn-primary" type="submit"><i class="fas fa-save"></i> Save</button>
+                        </form>
+                    `;
+            openGenericModal(isEdit ? 'Edit Debit' : 'Add Debit', formHtml);
+        }
+
+        function saveDebit(e) {
+            e.preventDefault();
+            const id = document.getElementById('df_id').value;
+            const fullName = document.getElementById('df_name').value.trim();
+            const phone = document.getElementById('df_phone').value.trim();
+            const job = document.getElementById('df_job').value.trim();
+            const amount = parseFloat(document.getElementById('df_amount').value) || 0;
+            const paidAmount = parseFloat(document.getElementById('df_paid').value) || 0;
+            const store = document.getElementById('df_store').value;
+
+            if (!fullName || !store || amount <= 0) { toast('Fill required fields', 'warning'); return; }
+
+            const debits = DB.debits();
+            if (id) {
+                const idx = debits.findIndex(d => d.id === id);
+                if (idx !== -1) {
+                    debits[idx] = { ...debits[idx], fullName, phone, job, amount, paidAmount, store };
+                }
+                toast('Debit updated!', 'success');
+            } else {
+                debits.push({ id: DB.genId(), fullName, phone, job, amount, paidAmount, store, createdAt: DB.now() });
+                toast('Debit added!', 'success');
+            }
+            DB.setDebits(debits);
+            closeModal('genericModal');
+            renderPage('debit');
+        }
+
+        function editDebit(id) {
+            const d = DB.debits().find(dt => dt.id === id);
+            if (d) openDebitForm(d);
+        }
+
+        function deleteDebit(id) {
+            if (!confirm('Delete this debit?')) return;
+            let debits = DB.debits();
+            debits = debits.filter(d => d.id !== id);
+            DB.setDebits(debits);
+            toast('Deleted', 'info');
+            renderPage('debit');
+        }
+
+        // ============================================================
+        // RETURNS
+        // ============================================================
+        function renderReturns(container) {
+            const returns = DB.returns();
+            const products = DB.products();
+            const stores = DB.stores();
+            const user = App.currentUser;
+
+            let filtered = returns;
+            if (user && user.role !== 'admin' && user.store) {
+                filtered = returns.filter(r => r.store === user.store);
+            }
+
+            container.innerHTML = `
+                        <div class="flex items-center justify-between mb-2" style="flex-wrap:wrap;gap:8px;">
+                            <h2><i class="fas fa-undo-alt"></i> Returns</h2>
+                            <button class="btn btn-primary" onclick="openReturnForm()"><i class="fas fa-plus"></i> Return Product</button>
+                        </div>
+                        <div class="card">
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>Product</th><th>Qty</th><th>Reason</th><th>Store</th><th>Date</th><th>Actions</th></tr></thead>
+                                    <tbody>
+                                        ${filtered.map(r => `
+                                            <tr>
+                                                <td>${products.find(p=>p.id===r.productId)?.name||'-'}</td>
+                                                <td>${r.qty||0}</td>
+                                                <td>${r.reason||'-'}</td>
+                                                <td>${stores.find(s=>s.id===r.store)?.name||'-'}</td>
+                                                <td>${new Date(r.createdAt).toLocaleDateString()}</td>
+                                                <td>
+                                                    <button class="btn btn-xs btn-danger" onclick="deleteReturn('${r.id}')"><i class="fas fa-trash"></i></button>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                        ${filtered.length===0 ? '<tr><td colspan="6" class="text-center text-muted">No returns</td></tr>' : ''}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+        }
+
+        function openReturnForm() {
+            const products = DB.products();
+            const stores = DB.stores();
+            const user = App.currentUser;
+
+            const formHtml = `
+                        <form id="returnForm" onsubmit="saveReturn(event)">
+                            <div class="form-group"><label>Product *</label>
+                                <select class="form-control" id="rf_product" required>
+                                    <option value="">Select</option>
+                                    ${products.map(p => `<option value="${p.id}">${p.name} (Stock: ${p.stock})</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="form-group"><label>Quantity *</label><input class="form-control" id="rf_qty" type="number" min="1" required /></div>
+                            <div class="form-group"><label>Reason</label><input class="form-control" id="rf_reason" placeholder="Reason for return" /></div>
+                            <div class="form-group"><label>Store *</label>
+                                <select class="form-control" id="rf_store" required>
+                                    ${user && user.role !== 'admin' && user.store ? 
+                                        `<option value="${user.store}">${stores.find(s=>s.id===user.store)?.name||'Store'}</option>` :
+                                        stores.filter(s=>s.active!==false).map(s => `<option value="${s.id}">${s.name}</option>`).join('')
+                                    }
+                                </select>
+                            </div>
+                            <button class="btn btn-primary" type="submit"><i class="fas fa-undo-alt"></i> Return</button>
+                        </form>
+                    `;
+            openGenericModal('Return Product', formHtml);
+        }
+
+        function saveReturn(e) {
+            e.preventDefault();
+            const productId = document.getElementById('rf_product').value;
+            const qty = parseInt(document.getElementById('rf_qty').value) || 0;
+            const reason = document.getElementById('rf_reason').value.trim();
+            const store = document.getElementById('rf_store').value;
+
+            if (!productId || qty <= 0 || !store) { toast('Fill required fields', 'warning'); return; }
+
+            const products = DB.products();
+            const p = products.find(pr => pr.id === productId);
+            if (!p) { toast('Product not found', 'error'); return; }
+
+            p.stock = (p.stock || 0) + qty;
+            DB.setProducts(products);
+
+            const returns = DB.returns();
+            returns.push({ id: DB.genId(), productId, qty, reason, store, createdAt: DB.now() });
+            DB.setReturns(returns);
+
+            closeModal('genericModal');
+            toast('Product returned!', 'success');
+            renderPage('returns');
+        }
+
+        function deleteReturn(id) {
+            if (!confirm('Delete this return?')) return;
+            let returns = DB.returns();
+            returns = returns.filter(r => r.id !== id);
+            DB.setReturns(returns);
+            toast('Deleted', 'info');
+            renderPage('returns');
+        }
+
+        // ============================================================
+        // STOCK ALERTS
+        // ============================================================
+        function renderStockAlerts(container) {
+            const products = DB.products();
+            const user = App.currentUser;
+            let filtered = products;
+            if (user && user.role !== 'admin' && user.store) {
+                filtered = products.filter(p => p.store === user.store);
+            }
+
+            const alerts = filtered.filter(p => (p.stock || 0) <= (p.minStock || 2));
+            const warnings = filtered.filter(p => (p.stock || 0) <= (p.minStock || 2) + 2);
+
+            container.innerHTML = `
+                        <div class="stat-grid">
+                            <div class="stat-card" style="border-color:var(--danger);">
+                                <div class="stat-icon stock-alert-blink">⚠️</div>
+                                <div class="stat-value text-danger">${alerts.length}</div>
+                                <div class="stat-label">Critical Alerts (Stock ≤ Min)</div>
+                            </div>
+                            <div class="stat-card" style="border-color:var(--warning);">
+                                <div class="stat-icon">⚡</div>
+                                <div class="stat-value text-warning">${warnings.length}</div>
+                                <div class="stat-label">Low Stock Warning</div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><h3><i class="fas fa-exclamation-triangle text-danger"></i> Stock Alerts</h3></div>
+                            ${alerts.length === 0 ? '<div class="empty-state"><i class="fas fa-check-circle text-success"></i><p>All stocks are healthy!</p></div>' : `
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>Product</th><th>Current Stock</th><th>Min Stock</th><th>Store</th><th>Status</th></tr></thead>
+                                    <tbody>
+                                        ${alerts.map(p => `
+                                            <tr style="border-left:4px solid var(--danger);">
+                                                <td>${p.name}</td>
+                                                <td class="text-danger font-bold">${p.stock||0}</td>
+                                                <td>${p.minStock||2}</td>
+                                                <td>${DB.stores().find(s=>s.id===p.store)?.name||'-'}</td>
+                                                <td><span class="badge-status inactive">⚠️ Critical</span></td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                            `}
+                        </div>
+                        <div class="card mt-2">
+                            <div class="card-header"><h3><i class="fas fa-list"></i> All Products Stock</h3></div>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>Product</th><th>Stock</th><th>Min</th><th>Store</th></tr></thead>
+                                    <tbody>
+                                        ${filtered.map(p => `
+                                            <tr>
+                                                <td>${p.name}</td>
+                                                <td class="${(p.stock||0) <= (p.minStock||2) ? 'text-danger font-bold' : ''}">${p.stock||0}</td>
+                                                <td>${p.minStock||2}</td>
+                                                <td>${DB.stores().find(s=>s.id===p.store)?.name||'-'}</td>
+                                            </tr>
+                                        `).join('')}
+                                        ${filtered.length===0 ? '<tr><td colspan="4" class="text-center text-muted">No products</td></tr>' : ''}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+        }
+
+        // ============================================================
+        // REPORTS
+        // ============================================================
+        function renderReports(container) {
+            const sells = DB.sells();
+            const products = DB.products();
+            const credits = DB.creditCustomers();
+            const debits = DB.debits();
+            const returns = DB.returns();
+            const user = App.currentUser;
+
+            let filteredSells = sells;
+            let filteredProducts = products;
+            let filteredCredits = credits;
+            let filteredDebits = debits;
+            let filteredReturns = returns;
+
+            if (user && user.role !== 'admin' && user.store) {
+                filteredSells = sells.filter(s => s.store === user.store);
+                filteredProducts = products.filter(p => p.store === user.store);
+                filteredCredits = credits.filter(c => c.store === user.store);
+                filteredDebits = debits.filter(d => d.store === user.store);
+                filteredReturns = returns.filter(r => r.store === user.store);
+            }
+
+            const totalSales = filteredSells.reduce((sum, s) => sum + (s.total || 0), 0);
+            const totalProfit = filteredSells.reduce((sum, s) => {
+                const items = s.items || [];
+                return sum + items.reduce((acc, item) => {
+                    const p = products.find(pr => pr.id === item.productId);
+                    if (p) return acc + ((p.sellPrice || 0) - (p.costPrice || 0)) * (item.qty || 1);
+                    return acc;
+                }, 0);
+            }, 0);
+            const totalCredits = filteredCredits.reduce((sum, c) => sum + ((c.totalAmount || 0) - (c.paidAmount || 0)), 0);
+            const totalDebits = filteredDebits.reduce((sum, d) => sum + ((d.amount || 0) - (d.paidAmount || 0)), 0);
+            const totalReturns = filteredReturns.length;
+            const stockValue = filteredProducts.reduce((sum, p) => sum + (p.costPrice || 0) * (p.stock || 0), 0);
+
+            const csvData = [
+                ['Metric', 'Value (' + App.currency + ')'],
+                ['Total Sales', formatMoney(totalSales)],
+                ['Total Profit', formatMoney(totalProfit)],
+                ['Total Credits', formatMoney(totalCredits)],
+                ['Total Debits', formatMoney(totalDebits)],
+                ['Total Returns', totalReturns],
+                ['Stock Value', formatMoney(stockValue)],
+                ['Total Products', filteredProducts.length],
+                ['Total Orders', filteredSells.length],
+            ];
+
+            const csvStr = csvData.map(row => row.join(',')).join('\n');
+
+            container.innerHTML = `
+                        <h2 class="mb-2"><i class="fas fa-file-alt"></i> Reports</h2>
+                        <div class="stat-grid">
+                            <div class="stat-card"><div class="stat-icon">💰</div><div class="stat-value">${formatMoney(totalSales)}</div><div class="stat-label">Total Sales</div></div>
+                            <div class="stat-card"><div class="stat-icon">📈</div><div class="stat-value">${formatMoney(totalProfit)}</div><div class="stat-label">Total Profit</div></div>
+                            <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-value">${formatMoney(totalCredits + totalDebits)}</div><div class="stat-label">Total Debts</div></div>
+                            <div class="stat-card"><div class="stat-icon">📦</div><div class="stat-value">${formatMoney(stockValue)}</div><div class="stat-label">Stock Value</div></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><h3><i class="fas fa-download"></i> Download Report</h3></div>
+                            <div class="flex gap-2" style="flex-wrap:wrap;">
+                                <button class="btn btn-primary" onclick="downloadReport('csv','${encodeURIComponent(csvStr)}')"><i class="fas fa-file-csv"></i> Download CSV</button>
+                                <button class="btn btn-success" onclick="downloadReport('json')"><i class="fas fa-file-code"></i> Download JSON</button>
+                            </div>
+                        </div>
+                        <div class="card mt-2">
+                            <div class="card-header"><h3><i class="fas fa-table"></i> Report Data</h3></div>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+                                    <tbody>
+                                        ${csvData.map(row => `<tr><td>${row[0]}</td><td>${row[1]}</td></tr>`).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+        }
+
+        function downloadReport(type, csvData) {
+            if (type === 'csv') {
+                const blob = new Blob([decodeURIComponent(csvData)], { type: 'text/csv' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `report_${new Date().toISOString().slice(0,10)}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+                toast('CSV downloaded!', 'success');
+            } else {
+                const data = {
+                    report: {
+                        generated: DB.now(),
+                        sells: DB.sells(),
+                        products: DB.products(),
+                        credits: DB.creditCustomers(),
+                        debits: DB.debits(),
+                        returns: DB.returns(),
+                        stores: DB.stores(),
+                        users: DB.users(),
+                    }
+                };
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `report_${new Date().toISOString().slice(0,10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                toast('JSON downloaded!', 'success');
+            }
+        }
+
+        // ============================================================
+        // SHEET DATA (Admin)
+        // ============================================================
+        function renderSheetData(container) {
+            const tables = {
+                'Products': DB.products(),
+                'Sells': DB.sells(),
+                'Buy Products': DB.buyProducts(),
+                'Categories': DB.categories(),
+                'Refreshments': DB.refreshments(),
+                'Users': DB.users(),
+                'Stores': DB.stores(),
+                'Transfers': DB.transfers(),
+                'Credit Customers': DB.creditCustomers(),
+                'Debits': DB.debits(),
+                'Returns': DB.returns(),
+            };
+
+            let html = `
+                        <h2 class="mb-2"><i class="fas fa-table"></i> Sheet Data</h2>
+                        <div class="flex gap-2 mb-2" style="flex-wrap:wrap;">
+                            ${Object.keys(tables).map(name => `
+                                <button class="btn btn-sm ${name === 'Products' ? 'btn-primary' : 'btn-outline'}" onclick="showSheet('${name}')">${name}</button>
+                            `).join('')}
+                        </div>
+                        <div class="card" id="sheetContainer">
+                            <div class="card-header"><h3 id="sheetTitle">Products</h3></div>
+                            <div id="sheetBody"></div>
+                        </div>
+                    `;
+            container.innerHTML = html;
+            showSheet('Products');
+        }
+
+        function showSheet(name) {
+            const tables = {
+                'Products': DB.products(),
+                'Sells': DB.sells(),
+                'Buy Products': DB.buyProducts(),
+                'Categories': DB.categories(),
+                'Refreshments': DB.refreshments(),
+                'Users': DB.users(),
+                'Stores': DB.stores(),
+                'Transfers': DB.transfers(),
+                'Credit Customers': DB.creditCustomers(),
+                'Debits': DB.debits(),
+                'Returns': DB.returns(),
+            };
+
+            const data = tables[name] || [];
+            document.getElementById('sheetTitle').textContent = name;
+
+            if (data.length === 0) {
+                document.getElementById('sheetBody').innerHTML =
+                    '<div class="empty-state"><i class="fas fa-database"></i><p>No data in ' + name + '</p></div>';
+                return;
+            }
+
+            const keys = Object.keys(data[0]);
+            let html = `
+                        <div class="flex gap-2 mb-1" style="flex-wrap:wrap;">
+                            <button class="btn btn-sm btn-success" onclick="downloadSheet('${name}')"><i class="fas fa-download"></i> Download Excel</button>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr>${keys.map(k => `<th>${k}</th>`).join('')}<th>Action</th></tr></thead>
+                                <tbody>
+                                    ${data.map((row, idx) => `
+                                        <tr>
+                                            ${keys.map(k => `<td>${typeof row[k] === 'object' ? JSON.stringify(row[k]).slice(0,50) : row[k] || '-'}</td>`).join('')}
+                                            <td><button class="btn btn-xs btn-danger" onclick="deleteSheetRow('${name}', ${idx})"><i class="fas fa-trash"></i></button></td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+            document.getElementById('sheetBody').innerHTML = html;
+            window._sheetData = { name, data };
+        }
+
+        function deleteSheetRow(name, idx) {
+            if (!confirm('Delete this row?')) return;
+            const setters = {
+                'Products': DB.setProducts,
+                'Sells': DB.setSells,
+                'Buy Products': DB.setBuyProducts,
+                'Categories': DB.setCategories,
+                'Refreshments': DB.setRefreshments,
+                'Users': DB.setUsers,
+                'Stores': DB.setStores,
+                'Transfers': DB.setTransfers,
+                'Credit Customers': DB.setCreditCustomers,
+                'Debits': DB.setDebits,
+                'Returns': DB.setReturns,
+            };
+            const getters = {
+                'Products': DB.products,
+                'Sells': DB.sells,
+                'Buy Products': DB.buyProducts,
+                'Categories': DB.categories,
+                'Refreshments': DB.refreshments,
+                'Users': DB.users,
+                'Stores': DB.stores,
+                'Transfers': DB.transfers,
+                'Credit Customers': DB.creditCustomers,
+                'Debits': DB.debits,
+                'Returns': DB.returns,
+            };
+            const getter = getters[name];
+            const setter = setters[name];
+            if (!getter || !setter) { toast('Table not found', 'error'); return; }
+            let data = getter();
+            data.splice(idx, 1);
+            setter(data);
+            toast('Row deleted!', 'info');
+            showSheet(name);
+        }
+
+        function downloadSheet(name) {
+            const getters = {
+                'Products': DB.products,
+                'Sells': DB.sells,
+                'Buy Products': DB.buyProducts,
+                'Categories': DB.categories,
+                'Refreshments': DB.refreshments,
+                'Users': DB.users,
+                'Stores': DB.stores,
+                'Transfers': DB.transfers,
+                'Credit Customers': DB.creditCustomers,
+                'Debits': DB.debits,
+                'Returns': DB.returns,
+            };
+            const getter = getters[name];
+            if (!getter) { toast('Table not found', 'error'); return; }
+            const data = getter();
+            if (data.length === 0) { toast('No data to export', 'warning'); return; }
+
+            const keys = Object.keys(data[0]);
+            const rows = [keys.join(',')];
+            data.forEach(row => {
+                rows.push(keys.map(k => {
+                    let val = row[k];
+                    if (typeof val === 'object') val = JSON.stringify(val).replace(/,/g, ';');
+                    return `"${val}"`;
+                }).join(','));
+            });
+
+            const csv = rows.join('\n');
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${name}_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            toast('Downloaded!', 'success');
+        }
+
+        // ============================================================
+        // SETTINGS (Admin)
+        // ============================================================
+        function renderSettings(container) {
+            const settings = DB.settings();
+            const types = DB.refreshmentTypes();
+
+            container.innerHTML = `
+                        <h2 class="mb-2"><i class="fas fa-cog"></i> Settings</h2>
+
+                        <div class="card mb-2">
+                            <div class="card-header"><h3><i class="fas fa-mug-saucer"></i> Type of Refreshments</h3></div>
+                            <div class="flex gap-1" style="flex-wrap:wrap;margin-bottom:12px;">
+                                ${types.map(t => `
+                                    <span style="background:var(--bg-primary);padding:4px 14px;border-radius:20px;font-size:0.8rem;border:1px solid var(--border-color);">
+                                        ${t}
+                                        <button class="btn btn-xs btn-danger" onclick="removeRefreshmentType('${t}')" style="margin-left:6px;">&times;</button>
+                                    </span>
+                                `).join('')}
+                            </div>
+                            <form onsubmit="addRefreshmentType(event)" class="flex gap-1">
+                                <input class="form-control" id="newRefreshType" placeholder="New type..." style="flex:1;" />
+                                <button class="btn btn-primary" type="submit"><i class="fas fa-plus"></i> Add</button>
+                            </form>
+                        </div>
+
+                        <div class="card mb-2">
+                            <div class="card-header"><h3><i class="fab fa-whatsapp"></i> WhatsApp Number</h3></div>
+                            <form onsubmit="updateWhatsApp(event)" class="flex gap-1">
+                                <input class="form-control" id="waNumber" value="${settings.whatsapp||''}" placeholder="e.g. 251911234567" style="flex:1;" />
+                                <button class="btn btn-primary" type="submit"><i class="fas fa-save"></i> Save</button>
+                            </form>
+                            <p class="text-xs text-muted mt-1">Include country code without +</p>
+                        </div>
+
+                        <div class="card mb-2">
+                            <div class="card-header"><h3><i class="fab fa-google-drive"></i> Google Drive Folder ID</h3></div>
+                            <form onsubmit="updateGoogleDrive(event)" class="flex gap-1">
+                                <input class="form-control" id="gdFolder" value="${settings.googleDrive||''}" placeholder="Folder ID" style="flex:1;" />
+                                <button class="btn btn-primary" type="submit"><i class="fas fa-save"></i> Save</button>
+                            </form>
+                            <p class="text-xs text-muted mt-1">Enable online sync for sheets</p>
+                        </div>
+
+                        <div class="card mb-2">
+                            <div class="card-header"><h3><i class="fas fa-desktop"></i> Display Mode</h3></div>
+                            <div class="flex gap-2" style="flex-wrap:wrap;">
+                                <button class="btn ${settings.desktopMode ? 'btn-primary' : 'btn-outline'}" onclick="toggleDesktop()">
+                                    <i class="fas ${settings.desktopMode ? 'fa-compress' : 'fa-expand'}"></i>
+                                    ${settings.desktopMode ? 'Desktop Mode ON' : 'Desktop Mode OFF'}
+                                </button>
+                                <button class="btn ${settings.theme === 'dark' ? 'btn-primary' : 'btn-outline'}" onclick="toggleTheme()">
+                                    <i class="fas ${settings.theme === 'dark' ? 'fa-moon' : 'fa-sun'}"></i>
+                                    ${settings.theme === 'dark' ? 'Dark Mode' : 'Light Mode'}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header"><h3><i class="fas fa-user-cog"></i> Admin Credentials</h3></div>
+                            <form onsubmit="updateAdminCredentials(event)" class="flex flex-col gap-1">
+                                <div class="form-row">
+                                    <div class="form-group"><label>Admin Username</label><input class="form-control" id="adminUser" value="Admin" required /></div>
+                                    <div class="form-group"><label>Admin Password</label><input class="form-control" id="adminPass" type="password" value="admin123" required /></div>
+                                </div>
+                                <button class="btn btn-primary" type="submit"><i class="fas fa-save"></i> Update Admin</button>
+                            </form>
+                            <p class="text-xs text-muted mt-1">Default: Admin / admin123</p>
+                        </div>
+                    `;
+        }
+
+        function addRefreshmentType(e) {
+            e.preventDefault();
+            const val = document.getElementById('newRefreshType').value.trim();
+            if (!val) { toast('Enter type', 'warning'); return; }
+            const types = DB.refreshmentTypes();
+            if (types.includes(val)) { toast('Already exists', 'warning'); return; }
+            types.push(val);
+            DB.setRefreshmentTypes(types);
+            document.getElementById('newRefreshType').value = '';
+            toast('Type added!', 'success');
+            renderPage('settings');
+        }
+
+        function removeRefreshmentType(type) {
+            let types = DB.refreshmentTypes();
+            types = types.filter(t => t !== type);
+            DB.setRefreshmentTypes(types);
+            toast('Removed', 'info');
+            renderPage('settings');
+        }
+
+        function updateWhatsApp(e) {
+            e.preventDefault();
+            const s = DB.settings();
+            s.whatsapp = document.getElementById('waNumber').value.trim();
+            DB.setSettings(s);
+            toast('WhatsApp number updated!', 'success');
+        }
+
+        function updateGoogleDrive(e) {
+            e.preventDefault();
+            const s = DB.settings();
+            s.googleDrive = document.getElementById('gdFolder').value.trim();
+            DB.setSettings(s);
+            toast('Google Drive Folder ID updated!', 'success');
+        }
+
+        function updateAdminCredentials(e) {
+            e.preventDefault();
+            const username = document.getElementById('adminUser').value.trim();
+            const password = document.getElementById('adminPass').value.trim();
+            if (!username || !password) { toast('Fill both fields', 'warning'); return; }
+            toast('Admin credentials updated! (Demo only)', 'success');
+        }
+
+        // ============================================================
+        // INIT ON LOAD
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('loginModal').classList.remove('hidden');
+            document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+            document.getElementById('desktopToggle').addEventListener('click', toggleDesktop);
+            document.getElementById('menuToggle').addEventListener('click', toggleSidebar);
+
+            document.addEventListener('click', function(e) {
+                if (window.innerWidth <= 768) {
+                    const sidebar = document.getElementById('sidebar');
+                    const toggle = document.getElementById('menuToggle');
+                    if (!sidebar.contains(e.target) && !toggle.contains(e.target) && sidebar.classList.contains(
+                            'open')) {
+                        sidebar.classList.remove('open');
+                    }
+                }
+            });
+
+            const rate = DB.exchangeRate();
+            document.getElementById('rateInput').value = rate.usdToEtb || 55;
+        });
+
+        // ============================================================
+        // GLOBAL EXPOSURE
+        // ============================================================
+        window.navigate = navigate;
+        window.logout = logout;
+        window.toggleTheme = toggleTheme;
+        window.toggleDesktop = toggleDesktop;
+        window.toggleThemeFromDashboard = toggleThemeFromDashboard;
+        window.setCurrency = setCurrency;
+        window.openModal = openModal;
+        window.closeModal = closeModal;
+        window.openGenericModal = openGenericModal;
+        window.toast = toast;
+        window.formatMoney = formatMoney;
+        window.DB = DB;
+        window.App = App;
+
+        // Image upload
+        window.handleImageUpload = handleImageUpload;
+        window.clearImage = clearImage;
+
+        // Sell
+        window.addToCart = addToCart;
+        window.removeFromCart = removeFromCart;
+        window.clearCart = clearCart;
+        window.submitSell = submitSell;
+        window.updateCartTotal = updateCartTotal;
+        window.filterSellProducts = filterSellProducts;
+
+        // Products
+        window.openProductForm = openProductForm;
+        window.saveProduct = saveProduct;
+        window.editProduct = editProduct;
+        window.deleteProduct = deleteProduct;
+
+        // Buy
+        window.openBuyForm = openBuyForm;
+        window.saveBuy = saveBuy;
+        window.transferToProduct = transferToProduct;
+        window.editBuy = editBuy;
+        window.deleteBuy = deleteBuy;
+
+        // Categories
+        window.openCategoryForm = openCategoryForm;
+        window.saveCategory = saveCategory;
+        window.deleteCategory = deleteCategory;
+
+        // Refreshment
+        window.openRefreshmentForm = openRefreshmentForm;
+        window.saveRefreshment = saveRefreshment;
+        window.deleteRefreshment = deleteRefreshment;
+
+        // Users
+        window.openUserForm = openUserForm;
+        window.saveUser = saveUser;
+        window.toggleUser = toggleUser;
+        window.deleteUser = deleteUser;
+
+        // Stores
+        window.openStoreForm = openStoreForm;
+        window.saveStore = saveStore;
+        window.editStore = editStore;
+        window.toggleStore = toggleStore;
+        window.deleteStore = deleteStore;
+
+        // Transfers
+        window.openTransferForm = openTransferForm;
+        window.saveTransfer = saveTransfer;
+        window.deleteTransfer = deleteTransfer;
+
+        // Credit
+        window.openCreditForm = openCreditForm;
+        window.saveCredit = saveCredit;
+        window.editCredit = editCredit;
+        window.deleteCredit = deleteCredit;
+
+        // Debit
+        window.openDebitForm = openDebitForm;
+        window.saveDebit = saveDebit;
+        window.editDebit = editDebit;
+        window.deleteDebit = deleteDebit;
+
+        // Returns
+        window.openReturnForm = openReturnForm;
+        window.saveReturn = saveReturn;
+        window.deleteReturn = deleteReturn;
+
+        // Reports
+        window.downloadReport = downloadReport;
+
+        // Sheet
+        window.showSheet = showSheet;
+        window.deleteSheetRow = deleteSheetRow;
+        window.downloadSheet = downloadSheet;
+
+        // Settings
+        window.addRefreshmentType = addRefreshmentType;
+        window.removeRefreshmentType = removeRefreshmentType;
+        window.updateWhatsApp = updateWhatsApp;
+        window.updateGoogleDrive = updateGoogleDrive;
+        window.updateAdminCredentials = updateAdminCredentials;
+
+        // Exchange rate
+        window.updateExchangeRate = updateExchangeRate;
+
+        console.log('XBX Online POS v2.0 - Enterprise Ready with Image Upload');
+        console.log('Admin: Admin / admin123');
+        console.log('Manager: manager1 / manager123');
+        console.log('User: user1 / user123');
+    </script>
+</body>
+</html>
